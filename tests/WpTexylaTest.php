@@ -71,6 +71,17 @@ final class WpTexylaTest extends TestCase
         ));
     }
 
+    public function testInjectAttributesHandlesGreaterThanInAttributeValue(): void
+    {
+        $before = '<textarea data-note="a > b" id="content" data-x=\'c > d\'>Text</textarea>';
+        $result = WpTexyla::injectAttributes($before, ['data-texyla' => '1']);
+
+        self::assertSame(
+            '<textarea data-note="a > b" id="content" data-x=\'c > d\' data-texyla="1">Text</textarea>',
+            $result,
+        );
+    }
+
     public function testRebuildBodyDiscardsClientConfiguration(): void
     {
         $raw = json_encode([
@@ -164,6 +175,29 @@ final class WpTexylaTest extends TestCase
         $html = '<textarea name="content" id="content">Text</textarea>';
 
         self::assertSame($html, (new WpTexyla())->addEditorAttributes($html));
+    }
+
+    public function testEditorStaysPlainOutsideAdminEditorScreen(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+        $html = '<textarea name="content" id="content">Text</textarea>';
+
+        WpTexylaStubs::$isAdmin = false;
+        self::assertSame($html, (new WpTexyla())->addEditorAttributes($html));
+
+        WpTexylaStubs::$isAdmin = true;
+        $GLOBALS['pagenow'] = 'index.php';
+        self::assertSame($html, (new WpTexyla())->addEditorAttributes($html));
+
+        $GLOBALS['pagenow'] = 'post.php';
+        WpTexylaStubs::$canEditPost = false;
+        self::assertSame($html, (new WpTexyla())->addEditorAttributes($html));
+
+        $plugin = new WpTexyla();
+        $plugin->enqueueEditor('post.php');
+        self::assertSame([], WpTexylaStubs::$enqueuedScripts);
     }
 
     public function testScriptEnqueuesOnlyOnEligibleEditorScreen(): void

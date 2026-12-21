@@ -32,6 +32,13 @@ spl_autoload_register(static function (string $class): void {
         }
 
         $relative = substr($class, strlen($prefix));
+
+        // Jen platné segmenty názvu třídy; řetězec s .. nebo / odjinud
+        // nesmí autoloader přimět includovat soubor mimo plugin.
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $relative) !== 1) {
+            return;
+        }
+
         $path = $directory . str_replace('\\', '/', $relative) . '.php';
 
         if (is_file($path)) {

@@ -45,6 +45,11 @@ function current_user_can(string $capability, mixed ...$args): bool
     return false;
 }
 
+function is_admin(): bool
+{
+    return false;
+}
+
 function get_current_user_id(): int
 {
     return 0;

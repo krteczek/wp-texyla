@@ -8,3 +8,11 @@ Všechny podstatné změny projektu WP Texyla.
 
 - Skelet pluginu: bootstrap, jeden glue soubor, překlopený runtime Texyly se sync manifestem, nástroje pro sync, kontrolu a deterministický ZIP, testy a CI.
 - Editor obsahu příspěvku v administraci pro Texy post typy a náhled přes `admin-ajax.php` s limitem 160 KiB na celé tělo požadavku.
+
+### Fixed
+
+- Atributy editoru včetně nonce se vkládají jen na editační obrazovce příspěvku v administraci a jen uživateli s oprávněním příspěvek upravovat; skript editoru se načítá za stejných podmínek.
+- Předdefinovaná konstanta `TEXYLA_MAX_REQUEST_SIZE` už limit náhledu nad 160 KiB nezvedne.
+- Náhled používá emotikonovou mapu z instance Texy finálního renderu, ne externí konfiguraci samostatné Texyly.
+- Autoloader odmítá názvy tříd, které nejsou platné segmenty názvu třídy.
+- Vkládání atributů do textarey zvládá znak `>` v hodnotě atributu.

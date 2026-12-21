@@ -61,6 +61,10 @@ final class WpTexylaStubs
 
     public static int $currentUserId = 2;
 
+    public static bool $isAdmin = true;
+
+    public static bool $canEditPost = true;
+
     public static function reset(): void
     {
         self::$config = [
@@ -104,6 +108,9 @@ final class WpTexylaStubs
         self::$filters = [];
         self::$enqueuedScripts = [];
         self::$currentUserId = 2;
+        self::$isAdmin = true;
+        self::$canEditPost = true;
+        $GLOBALS['pagenow'] = 'post.php';
     }
 }
 
@@ -136,7 +143,12 @@ function get_post(int $post_id): ?WP_Post
 
 function current_user_can(string $capability, mixed ...$args): bool
 {
-    return true;
+    return WpTexylaStubs::$canEditPost;
+}
+
+function is_admin(): bool
+{
+    return WpTexylaStubs::$isAdmin;
 }
 
 function get_current_user_id(): int

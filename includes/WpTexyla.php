@@ -71,7 +71,12 @@ final class WpTexyla
 
         $post = $this->currentPost();
 
-        if ($post === null || !$this->isAvailable() || !$this->isEligible($post)) {
+        if (
+            $post === null
+            || !$this->isEditorScreen($post)
+            || !$this->isAvailable()
+            || !$this->isEligible($post)
+        ) {
             return;
         }
 
@@ -88,7 +93,12 @@ final class WpTexyla
     {
         $post = $this->currentPost();
 
-        if ($post === null || !$this->isAvailable() || !$this->isEligible($post)) {
+        if (
+            $post === null
+            || !$this->isEditorScreen($post)
+            || !$this->isAvailable()
+            || !$this->isEligible($post)
+        ) {
             return $html;
         }
 
@@ -144,9 +154,22 @@ final class WpTexyla
         $maxRequestSize = $this->maxRequestSize();
         $raw = $this->readBody($maxRequestSize);
 
+        if (strlen($raw) > $maxRequestSize) {
+            $this->failPreview(413, 'REQUEST_TOO_LARGE', 'Request body exceeds the allowed size.');
+        }
+
         try {
-            $extracted = Config::extract($this->texyFor($post));
+            $texy = $this->texyFor($post);
+            $extracted = Config::extract($texy);
             $body = self::rebuildBody($raw, self::endpointConfig($extracted), $maxRequestSize);
+
+            if (strlen($body) > $maxRequestSize) {
+                $this->failPreview(
+                    413,
+                    'REQUEST_TOO_LARGE',
+                    'Request body exceeds the allowed size.',
+                );
+            }
 
             $endpoint = new Endpoint(
                 new class ($body) implements RequestBodyReader {
@@ -160,6 +183,9 @@ final class WpTexyla
                     }
                 },
                 serverConfig: self::serverCap($extracted),
+                // Mapa z téže instance Texy jako finální render wp-texy,
+                // ne externí texyla-emoticons.json samostatné Texyly.
+                emoticons: $texy->config->emoticons,
             );
 
             $endpoint->handle();
@@ -188,6 +214,21 @@ final class WpTexyla
         $post = $GLOBALS['post'] ?? null;
 
         return $post instanceof WP_Post ? $post : null;
+    }
+
+    /**
+     * Editor patří jen na editační obrazovku příspěvku v administraci
+     * a jen uživateli, který příspěvek smí upravovat. Bez téhle kontroly
+     * by filtr the_editor vložil atributy včetně nonce i do formuláře
+     * na frontendu, kde globální příspěvek zrovna je Texy příspěvek.
+     */
+    private function isEditorScreen(WP_Post $post): bool
+    {
+        $pagenow = $GLOBALS['pagenow'] ?? null;
+
+        return is_admin()
+            && ($pagenow === 'post.php' || $pagenow === 'post-new.php')
+            && current_user_can('edit_post', $post->ID);
     }
 
     private function isEligible(WP_Post $post): bool
@@ -301,7 +342,10 @@ final class WpTexyla
      */
     public static function injectAttributes(string $html, array $attributes): string
     {
-        $pattern = '/<textarea\b[^>]*\bid=(["\'])content\1[^>]*>/i';
+        // Hodnota atributu v uvozovkách smí obsahovat i >, proto se
+        // uvozovkované úseky přeskakují celé, ne po prvním >.
+        $quoted = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
+        $pattern = '/<textarea\b' . $quoted . '*?\bid=(["\'])content\1' . $quoted . '*>/i';
 
         if (preg_match_all($pattern, $html, $matches) !== 1) {
             return $html;
@@ -448,7 +492,16 @@ final class WpTexyla
             $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
         }
 
-        return $maxRequestSize;
+        if (!is_bool(constant('TEXYLA_LOG_ERRORS'))) {
+            $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+        }
+
+        // Konstantu mohl předdefinovat wp-config, téma nebo samostatná
+        // Texyla na témže webu. Limit náhledu se nad 160 KiB nezvedá;
+        // menší hodnota platí dál jako přísnější strop. Totéž pro
+        // TEXYLA_LOG_ERRORS udělat nejde, předdefinovanou konstantu
+        // přepsat nelze, jen se ověří její typ.
+        return min($maxRequestSize, self::MAX_REQUEST_SIZE);
     }
 
     private function readBody(int $maxRequestSize): string
