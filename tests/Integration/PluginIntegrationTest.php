@@ -43,6 +43,16 @@ final class PluginIntegrationTest extends TestCase
         self::assertInstanceOf(\WP_Post::class, $post);
         $GLOBALS['post'] = $post;
 
+        // Editor patří jen na editační obrazovku v administraci
+        // (isEditorScreen v glue), integrační bootstrap ale načítá jen
+        // wp-load.php mimo admin kontext. Obrazovku proto simulujeme:
+        // is_admin() ve WordPressu stojí na konstantě WP_ADMIN.
+        if (!defined('WP_ADMIN')) {
+            define('WP_ADMIN', true);
+        }
+        $previousPagenow = $GLOBALS['pagenow'] ?? null;
+        $GLOBALS['pagenow'] = 'post.php';
+
         try {
             $html = apply_filters(
                 'the_editor',
@@ -55,6 +65,11 @@ final class PluginIntegrationTest extends TestCase
             self::assertStringContainsString('post_id=' . $postId, $html);
         } finally {
             unset($GLOBALS['post']);
+            if ($previousPagenow === null) {
+                unset($GLOBALS['pagenow']);
+            } else {
+                $GLOBALS['pagenow'] = $previousPagenow;
+            }
             wp_delete_post($postId, true);
         }
     }
