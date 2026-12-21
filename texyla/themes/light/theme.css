@@ -1,0 +1,567 @@
+/**
+ * Texyla Light
+ *
+ * Světlé téma s ikonami Tabler Icons (MIT). Tlačítka bez ikony
+ * kreslí znaky z toolbar.json.
+ *
+ * Všechna pravidla jsou zanořená pod .texyla-theme-light, aby téma
+ * neovlivňovalo jiné editory na stejné stránce.
+ */
+
+.texyla-theme-light {
+    /* Šířka editoru – dá se přepsat z aplikace. */
+    --texyla-editor-width: 100%;
+    --texyla-editor-max-width: 48rem;
+
+    box-sizing: border-box;
+    width: var(--texyla-editor-width);
+    max-width: var(--texyla-editor-max-width);
+    margin: 1em 0;
+
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+}
+
+/*
+ * Editor skrývá textarea a toolbar atributem hidden v režimu náhledu.
+ * Bez tohoto pravidla by je přebila pravidla níže (display: block/flex).
+ */
+.texyla-theme-light [hidden] {
+    display: none !important;
+}
+
+/* =========================================================
+   Toolbar
+   ========================================================= */
+
+.texyla-theme-light .texyla-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ccc;
+}
+
+.texyla-theme-light .texyla-toolbar__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    border: 1px solid #d8d8d8;
+    background: #fff;
+    border-radius: 5px;
+
+    cursor: pointer;
+    font-family: monospace;
+    font-size: 14px;
+}
+
+.texyla-theme-light .texyla-toolbar__btn:hover {
+    background: #ececec;
+    border-color: #c4c4c4;
+}
+
+.texyla-theme-light .texyla-toolbar__separator {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: #ddd;
+}
+
+/* Tlačítka: výchozí téma nemá ikony, kreslí znaky */
+
+.texyla-theme-light .texyla-toolbar__icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.texyla-theme-light .texyla-toolbar__glyph {
+    display: none;
+    font-size: 13px;
+    line-height: 1;
+    font-variant-emoji: text;
+}
+
+.texyla-theme-light .texyla-toolbar__glyph--wide {
+    font-size: 10px;
+    letter-spacing: -0.5px;
+}
+
+/* Když se ikona tématu nenačte, ať je vidět znak. */
+.texyla-theme-light .texyla-toolbar__btn[data-no-icon] .texyla-toolbar__icon {
+    display: none;
+}
+
+.texyla-theme-light .texyla-toolbar__btn[data-no-icon] .texyla-toolbar__glyph {
+    display: inline-block;
+}
+
+.texyla-theme-light .texyla-toolbar__btn--text {
+    width: auto;
+    min-width: 32px;
+    padding: 0 6px;
+}
+
+/* =========================================================
+   Textarea
+   ========================================================= */
+
+.texyla-theme-light textarea[data-texyla] {
+    display: block;
+    width: 100%;
+    min-height: 200px;
+    padding: 8px;
+    border: 0;
+    font-family: monospace;
+    font-size: 14px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   Náhled
+   ========================================================= */
+
+.texyla-theme-light .texyla-byte-counter {
+    margin: 2px 4px;
+    color: #888;
+    font-size: 11px;
+    text-align: right;
+}
+
+.texyla-theme-light .texyla-byte-counter--over {
+    color: #b00020;
+    font-weight: bold;
+}
+
+.texyla-theme-light .texyla-preview-btn {
+    display: block;
+    margin: 4px;
+    padding: 4px 12px;
+    border: 1px solid #ccc;
+    background: #f5f5f5;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.texyla-theme-light .texyla-preview-btn:hover {
+    background: #e0e0e0;
+}
+
+.texyla-theme-light .texyla-preview {
+    padding: 8px;
+    min-height: 200px;
+    border-top: 1px solid #ccc;
+}
+
+.texyla-theme-light .texyla-empty {
+    color: #888;
+    font-style: italic;
+}
+
+/* =========================================================
+   Chyby a upozornění
+   ========================================================= */
+
+.texyla-theme-light .texyla-notice,
+.texyla-theme-light .texyla-legacy-notice {
+    padding: 8px;
+    margin: 0 0 8px 0;
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 3px;
+    font-size: 14px;
+}
+
+.texyla-theme-light .texyla-error {
+    padding: 8px;
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 3px;
+    color: #721c24;
+}
+
+.texyla-theme-light .texyla-error p {
+    margin: 0 0 4px 0;
+    font-weight: bold;
+}
+
+/* =========================================================
+   Zdrojový text náhledu
+   ========================================================= */
+
+.texyla-theme-light .texyla-preview-source-label {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #666;
+    cursor: pointer;
+}
+
+.texyla-theme-light .texyla-preview-source {
+    padding: 8px;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 12px;
+    overflow-x: auto;
+}
+
+/* =========================================================
+   Dialogy
+   ========================================================= */
+
+.texyla-theme-light .texyla-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.texyla-theme-light .texyla-dialog {
+    width: min(26rem, 100%);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    font: 13px/1.45 monospace;
+}
+
+.texyla-theme-light .texyla-dialog__title {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.texyla-theme-light .texyla-dialog__field {
+    margin-bottom: 10px;
+}
+
+.texyla-theme-light .texyla-dialog__label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: #444;
+}
+
+.texyla-theme-light .texyla-dialog__input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font: inherit;
+}
+
+.texyla-theme-light .texyla-dialog__input[aria-invalid="true"] {
+    border-color: #c00;
+    outline: 2px solid rgba(204, 0, 0, 0.15);
+}
+
+.texyla-theme-light .texyla-dialog__field input[type="checkbox"] {
+    margin: 0 6px 0 0;
+}
+
+.texyla-theme-light .texyla-dialog__error {
+    margin: 8px 0 0;
+    color: #a00;
+    font-size: 12px;
+}
+
+.texyla-theme-light .texyla-dialog__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.texyla-theme-light .texyla-dialog__button {
+    padding: 6px 14px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #f5f5f5;
+    color: #222;
+    font: inherit;
+    cursor: pointer;
+}
+
+.texyla-theme-light .texyla-dialog__button:hover {
+    background: #e8e8e8;
+}
+
+.texyla-theme-light .texyla-dialog__button--submit {
+    color: #fff;
+    background: #333;
+    border-color: #333;
+}
+
+.texyla-theme-light .texyla-dialog__button--submit:hover {
+    background: #111;
+}
+
+/* =========================================================
+   Menu v toolbaru
+   ========================================================= */
+
+.texyla-theme-light .texyla-toolbar__submenu,
+.texyla-theme-light .texyla-toolbar__menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.texyla-theme-light .texyla-toolbar__label {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 6px;
+    color: #666;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.texyla-theme-light .texyla-toolbar__btn--submenu {
+    width: auto;
+    min-width: 24px;
+    padding: 0 4px;
+}
+
+.texyla-theme-light .texyla-toolbar__submenu-arrow {
+    font-size: 10px;
+    line-height: 1;
+}
+
+.texyla-theme-light .texyla-toolbar__menu-icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+.texyla-theme-light .texyla-toolbar__btn--menu {
+    gap: 2px;
+}
+
+.texyla-theme-light .texyla-toolbar__caret {
+    font-size: 8px;
+    line-height: 1;
+    opacity: 0.7;
+}
+
+.texyla-theme-light .texyla-toolbar__menu-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 30;
+    min-width: 12rem;
+    padding: 4px;
+
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.texyla-theme-light .texyla-toolbar__menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    width: 100%;
+    padding: 6px 8px;
+
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    color: #222;
+
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.texyla-theme-light .texyla-toolbar__menu-item:hover,
+.texyla-theme-light .texyla-toolbar__menu-item:focus-visible {
+    background: #eee;
+    outline: none;
+}
+
+.texyla-theme-light .texyla-toolbar__menu-glyph {
+    min-width: 1.25rem;
+    text-align: center;
+}
+
+.texyla-theme-light .texyla-toolbar__menu-label {
+    white-space: nowrap;
+}
+
+/* =========================================================
+   Stavové prvky (chyby, o aplikaci)
+   ========================================================= */
+
+.texyla-theme-light .texyla-toolbar__system {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.texyla-theme-light .texyla-toolbar__btn--errors {
+    position: relative;
+}
+
+.texyla-theme-light .texyla-toolbar__badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+
+    background: #c00;
+    border-radius: 7px;
+    color: #fff;
+
+    font-size: 9px;
+    line-height: 14px;
+    text-align: center;
+}
+
+.texyla-theme-light .texyla-toolbar__btn--about {
+    width: auto;
+    padding: 0 5px;
+}
+
+.texyla-theme-light .texyla-toolbar__logo {
+    width: auto;
+    height: 16px;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* =========================================================
+   Obsah dialogů: o aplikaci a seznam chyb
+   ========================================================= */
+
+.texyla-theme-light .texyla-about__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.texyla-theme-light .texyla-about__logo {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+}
+
+.texyla-theme-light .texyla-about__name {
+    display: block;
+    font-size: 15px;
+}
+
+.texyla-theme-light .texyla-about__version {
+    font-size: 12px;
+    color: #666;
+}
+
+.texyla-theme-light .texyla-about__tagline {
+    margin: 0 0 12px;
+}
+
+.texyla-theme-light .texyla-about__heading {
+    margin: 12px 0 6px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #666;
+}
+
+.texyla-theme-light .texyla-about__links {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.texyla-theme-light .texyla-about__links li {
+    margin-bottom: 4px;
+}
+
+.texyla-theme-light .texyla-about__website {
+    margin: 12px 0 0;
+}
+
+.texyla-theme-light .texyla-errors__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.texyla-theme-light .texyla-errors__item {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+
+    background: #f5f5f5;
+    border-left: 3px solid #999;
+    border-radius: 3px;
+}
+
+.texyla-theme-light .texyla-errors__item--error {
+    background: #f8d7da;
+    border-left-color: #c00;
+}
+
+.texyla-theme-light .texyla-errors__item--warning {
+    background: #fff3cd;
+    border-left-color: #cc0;
+}
+
+.texyla-theme-light .texyla-errors__head {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin-bottom: 3px;
+}
+
+.texyla-theme-light .texyla-errors__severity {
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.texyla-theme-light .texyla-errors__code {
+    font-size: 11px;
+    color: #666;
+}
+
+.texyla-theme-light .texyla-errors__message {
+    margin: 0;
+}
+
+.texyla-theme-light .texyla-errors__empty {
+    margin: 0;
+    color: #666;
+}
+
+.texyla-theme-light .texyla-errors__help {
+    margin: 10px 0 0;
+}
+
+/* Vlajka v tlačítku jazyka – jemný rámeček, aby bílá část nezanikla. */
+.texyla-theme-light .texyla-toolbar__flag {
+    width: 16px;
+    height: 11px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 1px;
+}

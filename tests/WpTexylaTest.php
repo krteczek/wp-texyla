@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WpTexyla\Tests;
+
+use PHPUnit\Framework\TestCase;
+use WP_Post;
+use WpTexyla\WpTexyla;
+use WpTexylaStubs;
+
+final class WpTexylaTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        WpTexylaStubs::reset();
+        unset($GLOBALS['post']);
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['post']);
+    }
+
+    public function testEligibilityRequiresTexyPostTypeAndFlagOrAutoDraft(): void
+    {
+        $config = ['post_types' => ['post'], 'is_texy' => true];
+
+        self::assertTrue(WpTexyla::isEligibleConfig($config, 'post', 'publish'));
+        self::assertFalse(WpTexyla::isEligibleConfig($config, 'page', 'publish'));
+        self::assertFalse(WpTexyla::isEligibleConfig(
+            ['post_types' => ['post'], 'is_texy' => false],
+            'post',
+            'publish',
+        ));
+        self::assertTrue(WpTexyla::isEligibleConfig(
+            ['post_types' => ['post'], 'is_texy' => false],
+            'post',
+            'auto-draft',
+        ));
+    }
+
+    public function testThemeAndLanguageFallbacks(): void
+    {
+        self::assertSame('classic', WpTexyla::normalizeTheme('classic'));
+        self::assertSame('light', WpTexyla::normalizeTheme('light'));
+        self::assertSame('classic', WpTexyla::normalizeTheme('../../etc'));
+        self::assertSame('classic', WpTexyla::normalizeTheme(null));
+        self::assertSame('cs', WpTexyla::languageCode('cs_CZ'));
+        self::assertSame('en', WpTexyla::languageCode('en_US'));
+        self::assertNull(WpTexyla::languageCode(''));
+    }
+
+    public function testInjectAttributesOnlyIntoSingleContentTextarea(): void
+    {
+        $html = '<textarea name="content" id="content">Text</textarea>';
+        $result = WpTexyla::injectAttributes($html, [
+            'data-texyla' => '1',
+            'data-endpoint' => 'https://example.test/admin-ajax.php?a=1&amp;b=2',
+        ]);
+
+        self::assertStringContainsString('data-texyla="1"', $result);
+        self::assertStringContainsString('a=1&amp;b=2', $result);
+        self::assertSame($html . $html, WpTexyla::injectAttributes(
+            $html . $html,
+            ['data-texyla' => '1'],
+        ));
+        self::assertSame('<p>Bez textarey</p>', WpTexyla::injectAttributes(
+            '<p>Bez textarey</p>',
+            ['data-texyla' => '1'],
+        ));
+    }
+
+    public function testRebuildBodyDiscardsClientConfiguration(): void
+    {
+        $raw = json_encode([
+            'version' => 2,
+            'text' => '**tučné**',
+            'texyConfig' => [
+                'allowedSyntax' => ['script'],
+                'urlPolicy' => ['linkPattern' => null],
+            ],
+            'author_id' => 1,
+        ], JSON_THROW_ON_ERROR);
+
+        $body = WpTexyla::rebuildBody(
+            $raw,
+            ['allowedSyntax' => ['phrase/strong']],
+            WpTexyla::MAX_REQUEST_SIZE,
+        );
+        $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame('**tučné**', $decoded['text']);
+        self::assertSame(['phrase/strong'], $decoded['texyConfig']['allowedSyntax']);
+        self::assertArrayNotHasKey('author_id', $decoded);
+    }
+
+    public function testRebuildBodyLeavesInvalidAndOversizedRequestsToEndpoint(): void
+    {
+        self::assertSame('{', WpTexyla::rebuildBody('{', [], WpTexyla::MAX_REQUEST_SIZE));
+
+        $oversized = str_repeat('a', WpTexyla::MAX_REQUEST_SIZE + 1);
+        self::assertSame(
+            $oversized,
+            WpTexyla::rebuildBody($oversized, [], WpTexyla::MAX_REQUEST_SIZE),
+        );
+    }
+
+    public function testEndpointConfigAndServerCapShapes(): void
+    {
+        $extracted = [
+            'allowedSyntax' => ['phrase/strong'],
+            'warnings' => [['code' => 'x']],
+            'config' => [
+                'typography' => true,
+                'locale' => 'cs',
+                'locales' => ['cs' => []],
+                'headingTop' => 2,
+            ],
+            'htmlPolicy' => ['allowedTags' => false],
+            'urlPolicy' => ['linkPattern' => '~https?:~A'],
+            'htmlOutput' => ['linkNoFollow' => true],
+        ];
+
+        self::assertArrayNotHasKey('warnings', WpTexyla::endpointConfig($extracted));
+
+        $cap = WpTexyla::serverCap($extracted);
+        self::assertSame(['phrase/strong'], $cap['allowedSyntax']);
+        self::assertArrayNotHasKey('locales', $cap['config']);
+        self::assertSame('cs', $cap['config']['locale']);
+        self::assertArrayNotHasKey('urlPolicy', $cap);
+        self::assertArrayNotHasKey('htmlOutput', $cap);
+    }
+
+    public function testEditorAttributesUsePolicyNarrowedByCurrentUser(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $post->post_author = 1;
+        $GLOBALS['post'] = $post;
+
+        $html = (new WpTexyla())->addEditorAttributes(
+            '<textarea name="content" id="content">**tučné**</textarea>',
+        );
+
+        self::assertStringContainsString('data-texyla-config=', $html);
+        self::assertStringContainsString('phrase/strong', $html);
+        self::assertStringNotContainsString('phrase/em', $html);
+        self::assertStringContainsString('data-theme="classic"', $html);
+        self::assertStringContainsString('data-lang="cs"', $html);
+        self::assertStringContainsString('action=wp_texyla_preview', $html);
+        self::assertStringContainsString('post_id=42', $html);
+        self::assertStringContainsString('_wpnonce=nonce-wp_texyla_preview_42', $html);
+    }
+
+    public function testEditorStaysPlainForNonTexyPost(): void
+    {
+        WpTexylaStubs::$config['is_texy'] = false;
+
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+
+        $html = '<textarea name="content" id="content">Text</textarea>';
+
+        self::assertSame($html, (new WpTexyla())->addEditorAttributes($html));
+    }
+
+    public function testScriptEnqueuesOnlyOnEligibleEditorScreen(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+
+        $plugin = new WpTexyla();
+        $plugin->enqueueEditor('edit.php');
+        self::assertSame([], WpTexylaStubs::$enqueuedScripts);
+
+        $plugin->enqueueEditor('post.php');
+        self::assertSame(['wp-texyla'], WpTexylaStubs::$enqueuedScripts);
+    }
+}

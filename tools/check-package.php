@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Ověří strukturu instalačního ZIPu bez rozbalení do repozitáře.
+ */
+
+$zipPath = $argv[1] ?? dirname(__DIR__) . '/build/wp-texyla.zip';
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+}
+
+if (!is_file($zipPath)) {
+    fail('ZIP neexistuje: ' . $zipPath);
+}
+
+if (!class_exists(PharData::class)) {
+    fail('PHP rozšíření Phar není dostupné.');
+}
+
+try {
+    $zip = new PharData($zipPath);
+} catch (Throwable $error) {
+    fail('ZIP nelze otevřít: ' . $error->getMessage());
+}
+
+$required = [
+    'wp-texyla/wp-texyla.php',
+    'wp-texyla/includes/WpTexyla.php',
+    'wp-texyla/texyla/MANIFEST.json',
+    'wp-texyla/texyla/LICENSE',
+    'wp-texyla/texyla/NOTICE',
+    'wp-texyla/texyla/PHP/Editor.php',
+    'wp-texyla/texyla/PHP/Endpoint.php',
+    'wp-texyla/texyla/Js/texyla.js',
+    'wp-texyla/texyla/themes/classic/theme.css',
+    'wp-texyla/texyla/texyla.png',
+    'wp-texyla/readme.txt',
+    'wp-texyla/LICENSE',
+    'wp-texyla/CHANGELOG.md',
+];
+
+$forbidden = [
+    'wp-texyla/vendor/',
+    'wp-texyla/tests/',
+    'wp-texyla/tools/',
+    'wp-texyla/docs/',
+    'wp-texyla/phpstan-stubs/',
+    'wp-texyla/composer.json',
+    'wp-texyla/composer.lock',
+    'wp-texyla/phpunit',
+    'wp-texyla/phpstan',
+    'wp-texyla/AGENTS.md',
+    '/.git/',
+];
+
+foreach ($required as $entry) {
+    if (!$zip->offsetExists($entry)) {
+        fail('ZIP neobsahuje: ' . $entry);
+    }
+}
+
+$real = realpath($zipPath);
+
+if ($real === false) {
+    fail('Nelze zjistit cestu k ZIPu.');
+}
+
+$prefix = 'phar://' . str_replace('\\', '/', $real) . '/';
+$count = 0;
+
+foreach (new RecursiveIteratorIterator($zip) as $file) {
+    $path = str_replace('\\', '/', $file->getPathname());
+
+    if (!str_starts_with($path, $prefix)) {
+        fail('Neočekávaná cesta v ZIPu: ' . $path);
+    }
+
+    $entry = substr($path, strlen($prefix));
+
+    if ($entry === '' || str_starts_with($entry, '/') || str_contains($entry, '..')) {
+        fail('Neplatná cesta v ZIPu: ' . $entry);
+    }
+
+    if (!str_starts_with($entry, 'wp-texyla/')) {
+        fail('Položka není pod wp-texyla/: ' . $entry);
+    }
+
+    foreach ($forbidden as $needle) {
+        if (str_contains('/' . $entry, $needle)) {
+            fail('ZIP obsahuje zakázanou položku: ' . $entry);
+        }
+    }
+
+    $basename = strtolower(basename($entry));
+
+    if ($basename === 'debug.php' || str_ends_with($basename, '.log') || str_ends_with($basename, '.map')) {
+        fail('ZIP obsahuje zakázaný soubor: ' . $entry);
+    }
+
+    $count++;
+}
+
+if ($count === 0) {
+    fail('ZIP je prázdný.');
+}
+
+$bootstrap = $zip['wp-texyla/wp-texyla.php']->getContent();
+
+if (preg_match('/Version:\s*([0-9]+\.[0-9]+\.[0-9]+)/', $bootstrap, $header) !== 1) {
+    fail('wp-texyla.php nemá platnou hlavičku Version.');
+}
+
+if (preg_match("/WP_TEXYLA_VERSION', '([^']+)'/", $bootstrap, $constant) !== 1) {
+    fail('wp-texyla.php nemá platnou konstantu WP_TEXYLA_VERSION.');
+}
+
+if ($header[1] !== $constant[1]) {
+    fail('Verze v hlavičce a WP_TEXYLA_VERSION se liší.');
+}
+
+if (preg_match('/Requires Plugins:\s*wp-texy\b/', $bootstrap) !== 1) {
+    fail('wp-texyla.php nedeklaruje závislost na wp-texy.');
+}
+
+$manifest = json_decode(
+    $zip['wp-texyla/texyla/MANIFEST.json']->getContent(),
+    true,
+    16,
+    JSON_THROW_ON_ERROR,
+);
+
+$commit = is_array($manifest) && is_array($manifest['source'] ?? null)
+    ? ($manifest['source']['commit'] ?? null)
+    : null;
+
+if (!is_string($commit) || preg_match('/^[0-9a-f]{40}$/', $commit) !== 1) {
+    fail('Manifest v ZIPu nemá platný zdrojový commit Texyly.');
+}
+
+$bundle = $zip['wp-texyla/texyla/Js/texyla.js']->getContent();
+
+if (str_contains($bundle, 'sourceMappingURL')) {
+    fail('JS bundle v ZIPu odkazuje na source mapu.');
+}
+
+echo 'ZIP OK: ' . $count . ' položek, verze ' . $header[1]
+    . ', Texyla ' . substr($commit, 0, 7) . '.' . PHP_EOL;

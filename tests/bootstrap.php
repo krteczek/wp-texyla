@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Bootstrap jednotkových testů.
+ *
+ * Testy běží bez WordPressu. Náhrady WP API a veřejného API wp-texy
+ * jsou záměrně minimální a řídí se přes WpTexylaStubs.
+ */
+
+if (!defined('ABSPATH')) {
+    define('ABSPATH', dirname(__DIR__) . '/');
+}
+
+if (!defined('WP_TEXYLA_VERSION')) {
+    define('WP_TEXYLA_VERSION', '0.1.0');
+}
+
+if (!defined('WP_TEXYLA_FILE')) {
+    define('WP_TEXYLA_FILE', dirname(__DIR__) . '/wp-texyla.php');
+}
+
+if (!defined('WP_TEXYLA_DIR')) {
+    define('WP_TEXYLA_DIR', dirname(__DIR__) . '/');
+}
+
+if (!defined('WP_TEXY_API_VERSION')) {
+    define('WP_TEXY_API_VERSION', 1);
+}
+
+require __DIR__ . '/FakePolicy.php';
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+if (!class_exists('WP_Post')) {
+    class WP_Post
+    {
+        public int $ID = 0;
+
+        public int $post_author = 0;
+
+        public string $post_type = 'post';
+
+        public string $post_status = 'publish';
+    }
+}
+
+final class WpTexylaStubs
+{
+    /** @var array<string, mixed> */
+    public static array $config = [];
+
+    /** @var array<string, \WpTexy\Policy> */
+    public static array $policies = [];
+
+    /** @var array<string, list<callable>> */
+    public static array $filters = [];
+
+    /** @var list<string> */
+    public static array $enqueuedScripts = [];
+
+    public static int $currentUserId = 2;
+
+    public static function reset(): void
+    {
+        self::$config = [
+            'api_version' => 1,
+            'profile_id' => 'author',
+            'policy_version' => 3,
+            'is_texy' => true,
+            'allowed_syntax' => [],
+            'locale' => 'cs_CZ',
+            'render_config' => [
+                'heading_top' => 2,
+                'typography' => true,
+                'hyphenation' => true,
+            ],
+            'post_types' => ['post'],
+        ];
+        self::$policies = [
+            'post' => new \WpTexy\Policy(
+                'trusted',
+                ['phrase/strong' => true, 'phrase/em' => true],
+                true,
+                true,
+                true,
+                '~https?:|mailto:|ftp:~A',
+                '~https?:~A',
+                3,
+                false,
+            ),
+            'author' => new \WpTexy\Policy(
+                'author',
+                ['phrase/strong' => true],
+                ['strong' => true],
+                false,
+                false,
+                '~https?:|mailto:~A',
+                '~https?:~A',
+                3,
+                true,
+            ),
+        ];
+        self::$filters = [];
+        self::$enqueuedScripts = [];
+        self::$currentUserId = 2;
+    }
+}
+
+WpTexylaStubs::reset();
+
+function add_action(string $hook_name, mixed $callback, int $priority = 10, int $accepted_args = 1): void
+{
+}
+
+function add_filter(string $hook_name, mixed $callback, int $priority = 10, int $accepted_args = 1): void
+{
+    WpTexylaStubs::$filters[$hook_name][] = $callback;
+}
+
+function apply_filters(string $hook_name, mixed $value, mixed ...$args): mixed
+{
+    foreach (WpTexylaStubs::$filters[$hook_name] ?? [] as $callback) {
+        $value = $callback($value, ...$args);
+    }
+
+    return $value;
+}
+
+function get_post(int $post_id): ?WP_Post
+{
+    $post = $GLOBALS['post'] ?? null;
+
+    return $post instanceof WP_Post && $post->ID === $post_id ? $post : null;
+}
+
+function current_user_can(string $capability, mixed ...$args): bool
+{
+    return true;
+}
+
+function get_current_user_id(): int
+{
+    return WpTexylaStubs::$currentUserId;
+}
+
+function wp_create_nonce(string $action): string
+{
+    return 'nonce-' . $action;
+}
+
+function wp_verify_nonce(string $nonce, string $action): bool
+{
+    return $nonce === 'nonce-' . $action;
+}
+
+function admin_url(string $path = ''): string
+{
+    return 'https://example.test/wp-admin/' . ltrim($path, '/');
+}
+
+function plugins_url(string $path = '', string $plugin = ''): string
+{
+    return 'https://example.test/wp-content/plugins/wp-texyla/' . ltrim($path, '/');
+}
+
+function plugin_dir_path(string $file): string
+{
+    return dirname($file) . '/';
+}
+
+function wp_enqueue_script(
+    string $handle,
+    string $src,
+    array $deps = [],
+    string|false|null $version = false,
+    bool $in_footer = false,
+): void {
+    WpTexylaStubs::$enqueuedScripts[] = $handle;
+}
+
+function get_user_locale(): string
+{
+    return 'cs_CZ';
+}
+
+/**
+ * @param array<string, mixed> $context
+ * @return array<string, mixed>
+ */
+function wp_texy_config(array $context = []): array
+{
+    return WpTexylaStubs::$config;
+}
+
+/**
+ * @param array<string, mixed> $context
+ */
+function wp_texy_policy(array $context = []): \WpTexy\Policy
+{
+    return isset($context['post_id'])
+        ? WpTexylaStubs::$policies['post']
+        : WpTexylaStubs::$policies['author'];
+}

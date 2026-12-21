@@ -1,0 +1,18 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
+parameters:
+    level: 8
+    treatPhpDocTypesAsCertain: false
+    dynamicConstantNames:
+        - WP_TEXY_API_VERSION
+    paths:
+        - includes
+        - wp-texyla.php
+    scanFiles:
+        - phpstan-stubs/wordpress.php
+        - phpstan-stubs/wp-texy.php
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+    tmpDir: .phpstan/cache

@@ -1,0 +1,12 @@
+{
+    "_comment": "Ikony, na které odkazuje přímo kód editoru (ne toolbar.json). Cesty jsou vůči složce motivu. Publikují se vždy.",
+    "icons": [
+        "icons-svg/Error.svg",
+        "icons-svg/Text heading 1.svg",
+        "icons-svg/Text heading 2.svg",
+        "icons-svg/Text heading 3.svg",
+        "icons-svg/Text heading 4.svg",
+        "icons-svg/Text heading 5.svg",
+        "icons-svg/Text heading 6.svg"
+    ]
+}

@@ -1,0 +1,1109 @@
+{
+  "buttons": [
+    {
+      "id": "h1",
+      "glyph": "H1",
+      "labelKey": "button.h1",
+      "titleKey": "button.h1.title",
+      "icon": "icons-svg/Text heading 1.svg",
+      "type": "dialog",
+      "syntax": [
+        "heading/underlined"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{text}\n###"
+      },
+      "dialog": {
+        "id": "heading-h1",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          }
+        ]
+      },
+      "headingSlot": 1
+    },
+    {
+      "id": "h2",
+      "glyph": "H2",
+      "labelKey": "button.h2",
+      "titleKey": "button.h2.title",
+      "icon": "icons-svg/Text heading 2.svg",
+      "type": "dialog",
+      "syntax": [
+        "heading/underlined"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{text}\n***"
+      },
+      "dialog": {
+        "id": "heading-h2",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          }
+        ]
+      },
+      "headingSlot": 2
+    },
+    {
+      "id": "h3",
+      "glyph": "H3",
+      "labelKey": "button.h3",
+      "titleKey": "button.h3.title",
+      "icon": "icons-svg/Text heading 3.svg",
+      "type": "dialog",
+      "syntax": [
+        "heading/underlined"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{text}\n==="
+      },
+      "dialog": {
+        "id": "heading-h3",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          }
+        ]
+      },
+      "headingSlot": 3
+    },
+    {
+      "id": "h4",
+      "glyph": "H4",
+      "labelKey": "button.h4",
+      "titleKey": "button.h4.title",
+      "icon": "icons-svg/Text heading 4.svg",
+      "type": "dialog",
+      "syntax": [
+        "heading/underlined"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{text}\n---"
+      },
+      "dialog": {
+        "id": "heading-h4",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          }
+        ]
+      },
+      "headingSlot": 4
+    },
+    {
+      "id": "bold",
+      "glyph": "B",
+      "labelKey": "button.bold",
+      "titleKey": "button.bold.title",
+      "icon": "icons-svg/Text bold.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/strong"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "**",
+        "after": "**",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "italic",
+      "glyph": "I",
+      "labelKey": "button.italic",
+      "titleKey": "button.italic.title",
+      "icon": "icons-svg/Text italic.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/em"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "//",
+        "after": "//",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "bold-italic",
+      "glyph": "BI",
+      "labelKey": "button.boldItalic",
+      "titleKey": "button.boldItalic.title",
+      "icon": null,
+      "type": "wrap",
+      "syntax": [
+        "phrase/strong+em"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "***",
+        "after": "***",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "inserted",
+      "glyph": "++",
+      "labelKey": "button.inserted",
+      "titleKey": "button.inserted.title",
+      "icon": "icons-svg/Text underline.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/ins"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "++",
+        "after": "++",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "span",
+      "glyph": "▭",
+      "labelKey": "button.span",
+      "titleKey": "button.span.title",
+      "icon": "icons-svg/Style.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/span"
+      ],
+      "enabled": true,
+      "dialog": {
+        "id": "span",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "style",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "inline-quote",
+      "glyph": "❝",
+      "labelKey": "button.inlineQuote",
+      "titleKey": "button.inlineQuote.title",
+      "icon": "icons-svg/Comments.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/quote"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": ">>",
+        "after": "<<",
+        "placeholder": "quotation"
+      }
+    },
+    {
+      "id": "list-bullet",
+      "glyph": "•",
+      "labelKey": "button.listBullet",
+      "titleKey": "button.listBullet.title",
+      "icon": "icons-svg/Text list bullets.svg",
+      "type": "wrap",
+      "syntax": [
+        "list"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "- ",
+        "after": "",
+        "placeholder": "item"
+      }
+    },
+    {
+      "id": "list-decimal",
+      "glyph": "1.",
+      "labelKey": "button.listDecimal",
+      "titleKey": "button.listDecimal.title",
+      "icon": "icons-svg/Text list numbers.svg",
+      "type": "wrap",
+      "syntax": [
+        "list",
+        "list/decimal"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "1. ",
+        "after": "",
+        "placeholder": "item"
+      }
+    },
+    {
+      "id": "list-roman",
+      "glyph": "I.",
+      "labelKey": "button.listRoman",
+      "titleKey": "button.listRoman.title",
+      "icon": "icons-svg/Text list roman.svg",
+      "type": "wrap",
+      "syntax": [
+        "list",
+        "list/roman"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "I. ",
+        "after": "",
+        "placeholder": "item"
+      }
+    },
+    {
+      "id": "list-alpha",
+      "glyph": "a)",
+      "labelKey": "button.listAlpha",
+      "titleKey": "button.listAlpha.title",
+      "icon": "icons-svg/Text list alpha.svg",
+      "type": "wrap",
+      "syntax": [
+        "list",
+        "list/alpha"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "a) ",
+        "after": "",
+        "placeholder": "item"
+      }
+    },
+    {
+      "id": "list-definition",
+      "glyph": "≡",
+      "labelKey": "button.listDefinition",
+      "titleKey": "button.listDefinition.title",
+      "icon": "icons-svg/Text indent.svg",
+      "type": "wrap",
+      "syntax": [
+        "list/definition"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "term:\n  - ",
+        "after": "",
+        "placeholder": "definition"
+      }
+    },
+    {
+      "id": "link",
+      "glyph": "→",
+      "labelKey": "button.link",
+      "titleKey": "button.link.title",
+      "icon": "icons-svg/Link.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/link"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "\"{text}\":{url}"
+      },
+      "dialog": {
+        "id": "link",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "quicklink",
+      "glyph": "»",
+      "labelKey": "button.quicklink",
+      "titleKey": "button.quicklink.title",
+      "icon": "icons-svg/Link add.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/quicklink"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "{text}:[{url}]"
+      },
+      "dialog": {
+        "id": "quicklink",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "wikilink",
+      "glyph": "[[",
+      "labelKey": "button.wikilink",
+      "titleKey": "button.wikilink.title",
+      "icon": "icons-svg/World link.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/wikilink"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "[{text} | {url}]"
+      },
+      "dialog": {
+        "id": "wikilink",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "markdown-link",
+      "glyph": "[]",
+      "labelKey": "button.markdownLink",
+      "titleKey": "button.markdownLink.title",
+      "icon": "icons-svg/Link go.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/markdown"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "[{text}]({url})"
+      },
+      "dialog": {
+        "id": "markdown-link",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "reference-link",
+      "glyph": "[^]",
+      "labelKey": "button.referenceLink",
+      "titleKey": "button.referenceLink.title",
+      "icon": "icons-svg/Anchor.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/link",
+        "link/reference"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "\"{text}\":[{reference}]"
+      },
+      "dialog": {
+        "id": "reference-link",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "reference",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "image",
+      "glyph": "▣",
+      "labelKey": "button.image",
+      "titleKey": "button.image.title",
+      "icon": "icons-svg/Picture.svg",
+      "type": "dialog",
+      "syntax": [
+        "image"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "[* {url}{align} *]"
+      },
+      "dialog": {
+        "id": "image",
+        "fields": [
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          },
+          {
+            "name": "alt",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "align",
+            "type": "select",
+            "required": false,
+            "options": [
+              {
+                "value": "",
+                "labelKey": "image.align.none"
+              },
+              {
+                "value": " <",
+                "labelKey": "image.align.left"
+              },
+              {
+                "value": " >",
+                "labelKey": "image.align.right"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-reference",
+      "glyph": "▧",
+      "labelKey": "button.imageReference",
+      "titleKey": "button.imageReference.title",
+      "icon": "icons-svg/Picture link.svg",
+      "type": "dialog",
+      "syntax": [
+        "image",
+        "image/definition"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "[* {reference} *]\n\n[* {reference} *]: {url}"
+      },
+      "dialog": {
+        "id": "image-reference",
+        "fields": [
+          {
+            "name": "reference",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "url",
+            "type": "url",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "table",
+      "glyph": "▦",
+      "labelKey": "button.table",
+      "titleKey": "button.table.title",
+      "icon": "icons-svg/Table.svg",
+      "type": "dialog",
+      "syntax": [
+        "table"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{rows}"
+      },
+      "dialog": {
+        "id": "table",
+        "fields": [
+          {
+            "name": "rows",
+            "type": "number",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "cols",
+            "type": "number",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "header",
+            "type": "checkbox",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-div",
+      "glyph": "□",
+      "labelKey": "button.blockDiv",
+      "titleKey": "button.blockDiv.title",
+      "icon": "icons-svg/Layout.svg",
+      "type": "dialog",
+      "syntax": [
+        "blocks",
+        "block/div"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "/--div .[{modifier}]\n{content}\n\\--"
+      },
+      "dialog": {
+        "id": "block-div",
+        "fields": [
+          {
+            "name": "modifier",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-html",
+      "glyph": null,
+      "labelKey": "button.blockHtml",
+      "titleKey": "button.blockHtml.title",
+      "icon": "icons-svg/HTML.svg",
+      "type": "dialog",
+      "syntax": [
+        "blocks",
+        "block/html"
+      ],
+      "enabled": false,
+      "block": true,
+      "insert": {
+        "template": "/--html\n{content}\n\\--"
+      },
+      "dialog": {
+        "id": "block-html",
+        "fields": [
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "blockquote",
+      "glyph": "❞",
+      "labelKey": "button.blockquote",
+      "titleKey": "button.blockquote.title",
+      "icon": "icons-svg/Comment.svg",
+      "type": "wrap",
+      "syntax": [
+        "blockquote"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "> ",
+        "after": "",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "block-text",
+      "glyph": "¶",
+      "labelKey": "button.blockText",
+      "titleKey": "button.blockText.title",
+      "icon": "icons-svg/Page white text.svg",
+      "type": "dialog",
+      "syntax": [
+        "blocks",
+        "block/text"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "/--text\n{content}\n\\--"
+      },
+      "dialog": {
+        "id": "block-text",
+        "fields": [
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-comment",
+      "glyph": "▨",
+      "labelKey": "button.blockComment",
+      "titleKey": "button.blockComment.title",
+      "icon": "icons-svg/Lightbulb.svg",
+      "type": "dialog",
+      "syntax": [
+        "blocks",
+        "block/comment"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "/--comment\n{content}\n\\--"
+      },
+      "dialog": {
+        "id": "block-comment",
+        "fields": [
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "block-code",
+      "glyph": "{}",
+      "labelKey": "button.blockCode",
+      "titleKey": "button.blockCode.title",
+      "icon": "icons-svg/Script.svg",
+      "type": "dialog",
+      "syntax": [
+        "blocks",
+        "block/code"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "/--code {lang}\n{content}\n\\--"
+      },
+      "dialog": {
+        "id": "block-code",
+        "fields": [
+          {
+            "name": "lang",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "fenced-code",
+      "glyph": "```",
+      "labelKey": "button.fencedCode",
+      "titleKey": "button.fencedCode.title",
+      "icon": "icons-svg/Script code.svg",
+      "type": "dialog",
+      "syntax": [
+        "fenced-code"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "```{lang}\n{content}\n```"
+      },
+      "dialog": {
+        "id": "fenced-code",
+        "fields": [
+          {
+            "name": "lang",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "textarea",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "inline-code",
+      "glyph": "‹›",
+      "labelKey": "button.inlineCode",
+      "titleKey": "button.inlineCode.title",
+      "icon": "icons-svg/Page white code.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/code"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "`",
+        "after": "`",
+        "placeholder": "code"
+      }
+    },
+    {
+      "id": "superscript",
+      "glyph": "x²",
+      "labelKey": "button.superscript",
+      "titleKey": "button.superscript.title",
+      "icon": "icons-svg/Text superscript.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/sup"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "^^",
+        "after": "^^",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "subscript",
+      "glyph": "x₂",
+      "labelKey": "button.subscript",
+      "titleKey": "button.subscript.title",
+      "icon": "icons-svg/Text subscript.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/sub"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "__",
+        "after": "__",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "deleted",
+      "glyph": "S",
+      "labelKey": "button.deleted",
+      "titleKey": "button.deleted.title",
+      "icon": "icons-svg/Text strikethrough.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/del"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "--",
+        "after": "--",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "acronym",
+      "glyph": "ABC",
+      "labelKey": "button.acronym",
+      "titleKey": "button.acronym.title",
+      "icon": "icons-svg/Text smallcaps.svg",
+      "type": "dialog",
+      "syntax": [
+        "phrase/acronym"
+      ],
+      "enabled": true,
+      "insert": {
+        "template": "\"{text}\"(({title}))"
+      },
+      "dialog": {
+        "id": "acronym",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "horizline",
+      "glyph": "—",
+      "labelKey": "button.horizline",
+      "titleKey": "button.horizline.title",
+      "icon": "icons-svg/Text horizontalrule.svg",
+      "type": "insert",
+      "syntax": [
+        "horizline"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "\n---\n",
+        "after": ""
+      }
+    },
+    {
+      "id": "notexy",
+      "glyph": "''",
+      "labelKey": "button.notexy",
+      "titleKey": "button.notexy.title",
+      "icon": "icons-svg/Pencil.svg",
+      "type": "wrap",
+      "syntax": [
+        "phrase/notexy"
+      ],
+      "enabled": true,
+      "insert": {
+        "before": "''",
+        "after": "''",
+        "placeholder": "text"
+      }
+    },
+    {
+      "id": "heading-surrounded",
+      "glyph": "#H",
+      "labelKey": "button.headingSurrounded",
+      "titleKey": "button.headingSurrounded.title",
+      "icon": null,
+      "type": "dialog",
+      "syntax": [
+        "heading/surrounded"
+      ],
+      "enabled": true,
+      "block": true,
+      "insert": {
+        "template": "{level} {text}"
+      },
+      "dialog": {
+        "id": "heading-surrounded",
+        "fields": [
+          {
+            "name": "text",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "level",
+            "type": "select",
+            "required": true,
+            "options": [
+              {
+                "value": "#######",
+                "labelKey": "heading.hash.1"
+              },
+              {
+                "value": "######",
+                "labelKey": "heading.hash.2"
+              },
+              {
+                "value": "#####",
+                "labelKey": "heading.hash.3"
+              },
+              {
+                "value": "####",
+                "labelKey": "heading.hash.4"
+              },
+              {
+                "value": "###",
+                "labelKey": "heading.hash.5"
+              },
+              {
+                "value": "##",
+                "labelKey": "heading.hash.6"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "layout": [
+    {
+      "type": "button",
+      "id": "h1"
+    },
+    {
+      "type": "button",
+      "id": "h2"
+    },
+    {
+      "type": "button",
+      "id": "h3"
+    },
+    {
+      "type": "button",
+      "id": "h4"
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "button",
+      "id": "bold"
+    },
+    {
+      "type": "button",
+      "id": "italic"
+    },
+    {
+      "type": "button",
+      "id": "bold-italic"
+    },
+    {
+      "type": "submenu",
+      "labelKey": "submenu.format",
+      "items": [
+        "inserted",
+        "span",
+        "inline-quote"
+      ]
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "button",
+      "id": "list-bullet"
+    },
+    {
+      "type": "button",
+      "id": "list-decimal"
+    },
+    {
+      "type": "submenu",
+      "labelKey": "submenu.lists",
+      "items": [
+        "list-alpha",
+        "list-roman",
+        "list-definition"
+      ]
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "label",
+      "labelKey": "toolbar.insert"
+    },
+    {
+      "type": "button",
+      "id": "link"
+    },
+    {
+      "type": "submenu",
+      "labelKey": "submenu.links",
+      "items": [
+        "quicklink",
+        "wikilink",
+        "markdown-link",
+        "reference-link"
+      ]
+    },
+    {
+      "type": "button",
+      "id": "image"
+    },
+    {
+      "type": "button",
+      "id": "image-reference"
+    },
+    {
+      "type": "button",
+      "id": "table"
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "button",
+      "id": "block-div"
+    },
+    {
+      "type": "submenu",
+      "labelKey": "submenu.blocks",
+      "items": [
+        "block-html",
+        "blockquote",
+        "block-text",
+        "block-comment"
+      ]
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "button",
+      "id": "block-code"
+    },
+    {
+      "type": "button",
+      "id": "fenced-code"
+    },
+    {
+      "type": "button",
+      "id": "inline-code"
+    },
+    {
+      "type": "separator"
+    },
+    {
+      "type": "label",
+      "labelKey": "toolbar.other"
+    },
+    {
+      "type": "submenu",
+      "labelKey": "submenu.other",
+      "items": [
+        "superscript",
+        "subscript",
+        "deleted",
+        "acronym",
+        "horizline",
+        "notexy",
+        "heading-surrounded"
+      ]
+    }
+  ]
+}

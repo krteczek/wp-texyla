@@ -1,0 +1,47 @@
+{
+    "authors": [
+        {
+            "email": "krteczek01@gmail.com",
+            "name": "Petr Vaněk"
+        }
+    ],
+    "autoload": {
+        "files": [
+            "texyla/PHP/functions.php"
+        ],
+        "psr-4": {
+            "Texyla\\": "texyla/PHP/",
+            "WpTexyla\\": "includes/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WpTexyla\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "description": "WordPress plugin WP Texyla: editor Texyla nad veřejným API WP Texy!.",
+    "license": "GPL-2.0-or-later",
+    "minimum-stability": "stable",
+    "name": "petr/wp-texyla",
+    "require": {
+        "php": ">=8.4"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^13.5",
+        "texy/texy": "^4.0"
+    },
+    "scripts": {
+        "build": "php tools/build-zip.php",
+        "check-package": "php tools/check-package.php build/wp-texyla.zip",
+        "check-sync": "php tools/check-sync.php",
+        "stan": "phpstan analyse --no-progress",
+        "test": "phpunit"
+    },
+    "type": "wordpress-plugin"
+}

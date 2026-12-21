@@ -1,0 +1,512 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WpTexyla;
+
+use Texy\Texy;
+use Texyla\Config;
+use Texyla\Editor;
+use Texyla\Endpoint;
+use Texyla\Http\RequestBodyReader;
+use Throwable;
+use WP_Post;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Jediný glue soubor WP Texyla.
+ *
+ * wp-texy dělá motor a bezpečnostní politiku, Texyla editor a náhled.
+ * Tahle třída je jen propojuje: načte editor na editační obrazovce,
+ * připraví atributy textarey ze serverové konfigurace a náhled předá
+ * nezměněnému endpointu Texyly s konfigurací, kterou klient nemůže
+ * ovlivnit.
+ */
+final class WpTexyla
+{
+    /** Strop těla náhledového požadavku, stejně jako v samostatné Texyle. */
+    public const MAX_REQUEST_SIZE = 160 * 1024;
+
+    /** @var list<string> */
+    private const THEMES = ['classic', 'light', 'modern'];
+
+    /**
+     * Klíče bloku config, které smí vynutit serverový strop Texyly.
+     *
+     * @var list<string>
+     */
+    private const SERVER_CONFIG_KEYS = [
+        'typography',
+        'hyphenation',
+        'headingIds',
+        'mergeLines',
+        'locale',
+        'headingTop',
+        'headingIdPrefix',
+        'hyphenationWordLimit',
+    ];
+
+    private static bool $booted = false;
+
+    public static function boot(): void
+    {
+        if (self::$booted) {
+            return;
+        }
+
+        self::$booted = true;
+        $plugin = new self();
+
+        add_action('admin_enqueue_scripts', [$plugin, 'enqueueEditor']);
+        add_filter('the_editor', [$plugin, 'addEditorAttributes']);
+        add_action('wp_ajax_wp_texyla_preview', [$plugin, 'preview']);
+    }
+
+    public function enqueueEditor(string $hookSuffix): void
+    {
+        if ($hookSuffix !== 'post.php' && $hookSuffix !== 'post-new.php') {
+            return;
+        }
+
+        $post = $this->currentPost();
+
+        if ($post === null || !$this->isAvailable() || !$this->isEligible($post)) {
+            return;
+        }
+
+        wp_enqueue_script(
+            'wp-texyla',
+            plugins_url('texyla/Js/texyla.js', WP_TEXYLA_FILE),
+            [],
+            WP_TEXYLA_VERSION,
+            true,
+        );
+    }
+
+    public function addEditorAttributes(string $html): string
+    {
+        $post = $this->currentPost();
+
+        if ($post === null || !$this->isAvailable() || !$this->isEligible($post)) {
+            return $html;
+        }
+
+        try {
+            $attributes = (new Editor())->getAttributes(
+                $this->texyFor($post),
+                $this->previewUrl($post),
+                self::normalizeTheme(apply_filters('wp_texyla_theme', 'classic')),
+                rtrim(plugins_url('texyla/', WP_TEXYLA_FILE), '/'),
+                WP_TEXYLA_VERSION,
+                self::languageCode(get_user_locale()),
+            );
+        } catch (Throwable $error) {
+            $this->log($error);
+
+            return $html;
+        }
+
+        return self::injectAttributes($html, $attributes);
+    }
+
+    public function preview(): void
+    {
+        if (!$this->isAvailable()) {
+            $this->failPreview(503, 'WP_TEXY_UNAVAILABLE', 'WP Texy! is not available.');
+        }
+
+        $postId = isset($_GET['post_id']) && is_string($_GET['post_id'])
+            ? (int) $_GET['post_id']
+            : 0;
+        $nonce = isset($_GET['_wpnonce']) && is_string($_GET['_wpnonce'])
+            ? $_GET['_wpnonce']
+            : '';
+
+        if (
+            $postId <= 0
+            || $nonce === ''
+            || !wp_verify_nonce($nonce, 'wp_texyla_preview_' . $postId)
+        ) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        $post = get_post($postId);
+
+        if (
+            !$post instanceof WP_Post
+            || !current_user_can('edit_post', $postId)
+            || !$this->isEligible($post)
+        ) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        $maxRequestSize = $this->maxRequestSize();
+        $raw = $this->readBody($maxRequestSize);
+
+        try {
+            $extracted = Config::extract($this->texyFor($post));
+            $body = self::rebuildBody($raw, self::endpointConfig($extracted), $maxRequestSize);
+
+            $endpoint = new Endpoint(
+                new class ($body) implements RequestBodyReader {
+                    public function __construct(private readonly string $body)
+                    {
+                    }
+
+                    public function read(int $maxBytes): string
+                    {
+                        return $this->body;
+                    }
+                },
+                serverConfig: self::serverCap($extracted),
+            );
+
+            $endpoint->handle();
+        } catch (Throwable $error) {
+            $this->log($error);
+            $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+        }
+
+        exit;
+    }
+
+    private function isAvailable(): bool
+    {
+        return function_exists('wp_texy_policy')
+            && function_exists('wp_texy_config')
+            && defined('WP_TEXY_API_VERSION')
+            && WP_TEXY_API_VERSION === 1
+            && class_exists(Texy::class)
+            && class_exists(Editor::class)
+            && class_exists(Endpoint::class)
+            && class_exists(Config::class);
+    }
+
+    private function currentPost(): ?WP_Post
+    {
+        $post = $GLOBALS['post'] ?? null;
+
+        return $post instanceof WP_Post ? $post : null;
+    }
+
+    private function isEligible(WP_Post $post): bool
+    {
+        return self::isEligibleConfig(
+            wp_texy_config(['post_id' => $post->ID]),
+            $post->post_type,
+            $post->post_status,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $config Konfigurace z wp_texy_config().
+     *
+     * @internal
+     */
+    public static function isEligibleConfig(array $config, string $postType, string $postStatus): bool
+    {
+        $postTypes = $config['post_types'] ?? null;
+
+        if (!is_array($postTypes) || !in_array($postType, $postTypes, true)) {
+            return false;
+        }
+
+        return ($config['is_texy'] ?? null) === true || $postStatus === 'auto-draft';
+    }
+
+    private function texyFor(WP_Post $post): Texy
+    {
+        $config = wp_texy_config(['post_id' => $post->ID]);
+        $policy = wp_texy_policy(['post_id' => $post->ID])
+            ->intersect(wp_texy_policy(['author_id' => get_current_user_id()]));
+
+        $texy = new Texy();
+
+        $locale = is_string($config['locale'] ?? null) ? $config['locale'] : 'cs';
+        $shortLocale = strtolower(substr($locale, 0, 2));
+        $texy->config->locale = array_key_exists($shortLocale, $texy->config->locales)
+            ? $shortLocale
+            : 'cs';
+
+        $renderConfig = is_array($config['render_config'] ?? null)
+            ? $config['render_config']
+            : [];
+
+        $headingTop = $renderConfig['heading_top'] ?? null;
+        $texy->config->headingTop = is_int($headingTop) && $headingTop >= 1 && $headingTop <= 6
+            ? $headingTop
+            : 2;
+        $texy->config->typography = is_bool($renderConfig['typography'] ?? null)
+            ? $renderConfig['typography']
+            : true;
+        $texy->config->hyphenation = is_bool($renderConfig['hyphenation'] ?? null)
+            ? $renderConfig['hyphenation']
+            : true;
+
+        $registrars = apply_filters('wp_texy_syntaxes', []);
+
+        if (is_array($registrars)) {
+            foreach ($registrars as $registrar) {
+                if (is_callable($registrar)) {
+                    $registrar($texy);
+                }
+            }
+        }
+
+        $policy->applyTo($texy);
+
+        return $texy;
+    }
+
+    private function previewUrl(WP_Post $post): string
+    {
+        return admin_url('admin-ajax.php') . '?' . http_build_query([
+            'action' => 'wp_texyla_preview',
+            'post_id' => $post->ID,
+            '_wpnonce' => wp_create_nonce('wp_texyla_preview_' . $post->ID),
+        ]);
+    }
+
+    /**
+     * @internal
+     */
+    public static function normalizeTheme(mixed $theme): string
+    {
+        return is_string($theme) && in_array($theme, self::THEMES, true)
+            ? $theme
+            : 'classic';
+    }
+
+    /**
+     * @internal
+     */
+    public static function languageCode(string $locale): ?string
+    {
+        $language = strtolower(substr(trim($locale), 0, 2));
+
+        return preg_match('/^[a-z]{2}$/', $language) === 1 ? $language : null;
+    }
+
+    /**
+     * Vloží atributy Texyly do textarey #content.
+     *
+     * Hodnoty už escapoval Texyla\Editor pro HTML atributový kontext,
+     * proto se tu znovu neescapují. Když textarea v HTML není přesně
+     * jedna, stránka se nechá být.
+     *
+     * @param array<string, string> $attributes
+     *
+     * @internal
+     */
+    public static function injectAttributes(string $html, array $attributes): string
+    {
+        $pattern = '/<textarea\b[^>]*\bid=(["\'])content\1[^>]*>/i';
+
+        if (preg_match_all($pattern, $html, $matches) !== 1) {
+            return $html;
+        }
+
+        if (str_contains($matches[0][0], 'data-texyla-config')) {
+            return $html;
+        }
+
+        $rendered = '';
+
+        foreach ($attributes as $name => $value) {
+            $rendered .= ' ' . $name . '="' . $value . '"';
+        }
+
+        $result = preg_replace_callback(
+            $pattern,
+            static fn (array $match): string => substr($match[0], 0, -1) . $rendered . '>',
+            $html,
+            1,
+        );
+
+        return $result ?? $html;
+    }
+
+    /**
+     * Konfigurace pro endpoint: jen bloky kontraktu, bez varování editoru.
+     *
+     * @param array<string, mixed> $extracted Výstup Config::extract().
+     * @return array<string, mixed>
+     *
+     * @internal
+     */
+    public static function endpointConfig(array $extracted): array
+    {
+        $config = [];
+
+        foreach (['allowedSyntax', 'config', 'htmlPolicy', 'urlPolicy', 'htmlOutput'] as $key) {
+            if (array_key_exists($key, $extracted)) {
+                $config[$key] = $extracted[$key];
+            }
+        }
+
+        return $config;
+    }
+
+    /**
+     * Dynamický serverový strop z téže efektivní politiky.
+     *
+     * Druhá pojistka vedle nahrazení klientské konfigurace: strop kryje
+     * allowedSyntax, část config a htmlPolicy.
+     *
+     * @param array<string, mixed> $extracted Výstup Config::extract().
+     * @return array<string, mixed>
+     *
+     * @internal
+     */
+    public static function serverCap(array $extracted): array
+    {
+        $cap = [];
+
+        if (array_key_exists('allowedSyntax', $extracted)) {
+            $cap['allowedSyntax'] = $extracted['allowedSyntax'];
+        }
+
+        if (is_array($extracted['config'] ?? null)) {
+            $config = [];
+
+            foreach (self::SERVER_CONFIG_KEYS as $key) {
+                if (array_key_exists($key, $extracted['config'])) {
+                    $config[$key] = $extracted['config'][$key];
+                }
+            }
+
+            $cap['config'] = $config;
+        }
+
+        if (array_key_exists('htmlPolicy', $extracted)) {
+            $cap['htmlPolicy'] = $extracted['htmlPolicy'];
+        }
+
+        return $cap;
+    }
+
+    /**
+     * Sestaví tělo náhledu jen z klientského textu a serverové konfigurace.
+     *
+     * Neplatný tvar požadavku se vrací beze změny, aby standardní chybu
+     * kontraktu vrátil endpoint Texyly, ne glue soubor.
+     *
+     * @param array<string, mixed> $serverConfig
+     *
+     * @internal
+     */
+    public static function rebuildBody(string $raw, array $serverConfig, int $maxRequestSize): string
+    {
+        if (strlen($raw) > $maxRequestSize) {
+            return $raw;
+        }
+
+        try {
+            $decoded = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return $raw;
+        }
+
+        if (!$decoded instanceof \stdClass) {
+            return $raw;
+        }
+
+        $data = get_object_vars($decoded);
+
+        if (
+            ($data['version'] ?? null) !== 2
+            || !is_string($data['text'] ?? null)
+            || !($data['texyConfig'] ?? null) instanceof \stdClass
+        ) {
+            return $raw;
+        }
+
+        return json_encode(
+            [
+                'version' => 2,
+                'text' => $data['text'],
+                'texyConfig' => $serverConfig,
+            ],
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        );
+    }
+
+    private function maxRequestSize(): int
+    {
+        if (!defined('TEXYLA_MAX_REQUEST_SIZE')) {
+            define('TEXYLA_MAX_REQUEST_SIZE', self::MAX_REQUEST_SIZE);
+        }
+
+        if (!defined('TEXYLA_LOG_ERRORS')) {
+            define('TEXYLA_LOG_ERRORS', defined('WP_DEBUG') && WP_DEBUG);
+        }
+
+        $maxRequestSize = constant('TEXYLA_MAX_REQUEST_SIZE');
+
+        if (!is_int($maxRequestSize) || $maxRequestSize < 1 || $maxRequestSize >= PHP_INT_MAX) {
+            $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+        }
+
+        return $maxRequestSize;
+    }
+
+    private function readBody(int $maxRequestSize): string
+    {
+        $stream = fopen('php://input', 'rb');
+
+        if ($stream === false) {
+            $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+        }
+
+        try {
+            $raw = stream_get_contents($stream, $maxRequestSize + 1);
+        } finally {
+            fclose($stream);
+        }
+
+        if ($raw === false) {
+            $this->failPreview(500, 'INTERNAL_ERROR', 'An internal error occurred.');
+        }
+
+        return $raw;
+    }
+
+    private function failPreview(int $status, string $code, string $message): never
+    {
+        if (!headers_sent()) {
+            http_response_code($status);
+            header('Content-Type: application/json; charset=utf-8');
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: no-store');
+        }
+
+        echo json_encode(
+            [
+                'version' => 2,
+                'success' => false,
+                'html' => null,
+                'messages' => [
+                    'error' => [
+                        ['code' => $code, 'message' => $message],
+                    ],
+                    'warning' => [],
+                ],
+            ],
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        );
+
+        exit;
+    }
+
+    private function log(Throwable $error): void
+    {
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log(sprintf(
+                'WP Texyla: %s: %s',
+                $error::class,
+                $error->getMessage(),
+            ));
+        }
+    }
+}

@@ -1,0 +1,10 @@
+/vendor/
+/build/
+/.build-tmp-*/
+.phpunit.cache/
+.phpunit.integration.cache/
+.phpstan/cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
