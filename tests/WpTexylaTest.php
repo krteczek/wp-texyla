@@ -82,6 +82,24 @@ final class WpTexylaTest extends TestCase
         );
     }
 
+    public function testInjectAttributesIgnoresDataIdAttribute(): void
+    {
+        $onlyDataId = '<textarea data-id="content">Text</textarea>';
+        self::assertSame($onlyDataId, WpTexyla::injectAttributes(
+            $onlyDataId,
+            ['data-texyla' => '1'],
+        ));
+
+        $both = '<textarea data-id="content">Cizí</textarea>'
+            . '<textarea id="content">Text</textarea>';
+        $result = WpTexyla::injectAttributes($both, ['data-texyla' => '1']);
+        self::assertSame(
+            '<textarea data-id="content">Cizí</textarea>'
+            . '<textarea id="content" data-texyla="1">Text</textarea>',
+            $result,
+        );
+    }
+
     public function testRebuildBodyDiscardsClientConfiguration(): void
     {
         $raw = json_encode([

@@ -345,7 +345,8 @@ final class WpTexyla
         // Hodnota atributu v uvozovkách smí obsahovat i >, proto se
         // uvozovkované úseky přeskakují celé, ne po prvním >.
         $quoted = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
-        $pattern = '/<textarea\b' . $quoted . '*?\bid=(["\'])content\1' . $quoted . '*>/i';
+        // Atribut id musí stát samostatně; \b by chytilo i data-id.
+        $pattern = '/<textarea\b' . $quoted . '*?(?<![-\w])id=(["\'])content\1' . $quoted . '*>/i';
 
         if (preg_match_all($pattern, $html, $matches) !== 1) {
             return $html;

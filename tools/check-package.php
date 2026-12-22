@@ -72,6 +72,7 @@ if ($real === false) {
 
 $prefix = 'phar://' . str_replace('\\', '/', $real) . '/';
 $count = 0;
+$entries = [];
 
 foreach (new RecursiveIteratorIterator($zip) as $file) {
     $path = str_replace('\\', '/', $file->getPathname());
@@ -102,6 +103,7 @@ foreach (new RecursiveIteratorIterator($zip) as $file) {
         fail('ZIP obsahuje zakázaný soubor: ' . $entry);
     }
 
+    $entries[] = $entry;
     $count++;
 }
 
@@ -140,6 +142,46 @@ $commit = is_array($manifest) && is_array($manifest['source'] ?? null)
 
 if (!is_string($commit) || preg_match('/^[0-9a-f]{40}$/', $commit) !== 1) {
     fail('Manifest v ZIPu nemá platný zdrojový commit Texyly.');
+}
+
+// Úplný seznam povolených cest: neočekávaný soubor v distribuovaném
+// adresáři nesmí projít. Kopie Texyly musí přesně odpovídat manifestu.
+$manifestFiles = is_array($manifest) && is_array($manifest['files'] ?? null)
+    ? array_keys($manifest['files'])
+    : null;
+
+if ($manifestFiles === null) {
+    fail('Manifest v ZIPu nemá seznam souborů.');
+}
+
+$allowedExact = [
+    'wp-texyla/wp-texyla.php',
+    'wp-texyla/index.php',
+    'wp-texyla/readme.txt',
+    'wp-texyla/LICENSE',
+    'wp-texyla/CHANGELOG.md',
+    'wp-texyla/texyla/MANIFEST.json',
+];
+
+foreach ($manifestFiles as $file) {
+    if (!is_string($file)) {
+        fail('Manifest v ZIPu má neplatnou cestu souboru.');
+    }
+
+    $allowedExact[] = 'wp-texyla/texyla/' . $file;
+}
+
+foreach ($entries as $entry) {
+    if (in_array($entry, $allowedExact, true)) {
+        continue;
+    }
+
+    $isInclude = preg_match('#^wp-texyla/includes/[^/]+\.php$#', $entry) === 1;
+    $isLanguage = preg_match('#^wp-texyla/languages/[^/]+\.(?:php|po|mo)$#', $entry) === 1;
+
+    if (!$isInclude && !$isLanguage) {
+        fail('ZIP obsahuje nepovolenou položku: ' . $entry);
+    }
 }
 
 $bundle = $zip['wp-texyla/texyla/Js/texyla.js']->getContent();

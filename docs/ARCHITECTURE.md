@@ -49,7 +49,7 @@ Jedna finální třída `WpTexyla\WpTexyla`, přesně tři hooky:
 - filtr `the_editor` — atributy pro textareu `#content`,
 - `wp_ajax_wp_texyla_preview` — náhled, žádné `nopriv`.
 
-Editor se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to nový `auto-draft`. Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje.
+Editor se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to `auto-draft` (i starší opuštěný, otevřený přes `post.php`). Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje.
 
 Instance Texy pro editor se skládá jako ve wp-texy Rendereru: locale a render config z `wp_texy_config()`, vlastní syntaxe přes filtr `wp_texy_syntaxes`, politika `wp_texy_policy(post_id)` zúžená průnikem s politikou aktuálního uživatele. Atributy připraví `Texyla\Editor`.
 
