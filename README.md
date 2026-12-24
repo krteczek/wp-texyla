@@ -12,7 +12,8 @@ WP Texy! dělá motor a bezpečnostní politiku. Texyla dělá editor a náhled.
 
 ## Jak to funguje
 
-- Editor se zapne jen v administraci u příspěvku Texy post typu, který je označený jako Texy, nebo u nového příspěvku.
+- Editor se zapne v administraci u příspěvku Texy post typu, který je označený jako Texy, nebo u nového příspěvku.
+- Když jsou ve WP Texy! zapnuté komentáře, editor se zapne i v komentářovém formuláři, včetně hostů; náhled drží guest politiku, rate limit a guest strop délky textu.
 - Konfigurace editoru vzniká na serveru z politiky příspěvku zúžené podle aktuálního uživatele.
 - Náhled běží přes `admin-ajax.php` a nezměněný endpoint Texyly. Klientskou konfiguraci náhledu server zahazuje a nahrazuje vlastní.
 - Limit náhledového požadavku je 160 KiB na celé tělo, stejně jako v samostatné Texyle.

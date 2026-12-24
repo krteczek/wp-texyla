@@ -43,17 +43,20 @@ Sync vybírá runtime: PHP bez `Publish/`, JS bundle bez source mapy, config, t�
 
 ## Glue soubor
 
-Jedna finální třída `WpTexyla\WpTexyla`, přesně tři hooky:
+Jedna finální třída `WpTexyla\WpTexyla`, hooky:
 
-- `admin_enqueue_scripts` — načtení `texyla.js`,
+- `admin_enqueue_scripts` — načtení `texyla.js` na editační obrazovce,
 - filtr `the_editor` — atributy pro textareu `#content`,
-- `wp_ajax_wp_texyla_preview` — náhled, žádné `nopriv`.
+- `wp_ajax_wp_texyla_preview` — náhled příspěvku, jen přihlášení,
+- `wp_enqueue_scripts` — načtení `texyla.js` na stránce s komentáři,
+- filtr `comment_form_field_comment` — atributy pro textareu `#comment`,
+- `wp_ajax_wp_texyla_comment_preview` a `wp_ajax_nopriv_wp_texyla_comment_preview` — náhled komentáře i pro hosty.
 
 Editor se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to `auto-draft` (i starší opuštěný, otevřený přes `post.php`). Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje.
 
 Instance Texy pro editor se skládá jako ve wp-texy Rendereru: locale a render config z `wp_texy_config()`, vlastní syntaxe přes filtr `wp_texy_syntaxes`, efektivní politika ukládajícího z `wp_texy_effective_policy(post_id, aktuální uživatel)`, stejnou cestou jako při uložení. Atributy připraví `Texyla\Editor`.
 
-Výchozí téma je `classic`, filtr `wp_texyla_theme` smí vybrat classic, light nebo modern. Jazyk rozhraní se bere z `get_user_locale()`. Toolbar ani počítadlo bajtů se nepředávají.
+Výchozí téma je `classic`, filtr `wp_texyla_theme` smí vybrat classic, light nebo modern. Jazyk rozhraní se bere z `get_user_locale()`. Toolbar se nepředává; počítadlo bajtů jen u komentáře, na guest strop z API wp-texy.
 
 ## Náhled
 
@@ -67,7 +70,7 @@ Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tě
 
 ## Vědomé meze první verze
 
-- Jen editor obsahu příspěvku v administraci. Komentáře, excerpt a frontend ne.
+- Editor obsahu příspěvku v administraci a editor komentáře na frontendu, i pro hosty. Excerpt ne.
 - Vlastní syntaxe z `wp_texy_syntaxes` náhled nevykreslí, protože Endpoint vytváří holou Texy. Toolbar je stejně nezná.
 - Náhled se vkládá přes `innerHTML`, ale politika je zúžená podle ukládajícího, takže nikdo neuvidí HTML širší, než jaké by sám směl uložit.
 - Žádné nastavení ani `uninstall.php`; plugin si nic neukládá.
@@ -75,3 +78,9 @@ Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tě
 ## Balíček
 
 Composer je jen vývojový. Produkční ZIP obsahuje bootstrap, glue, překlopenou Texylu, jazyky, readme, licenci a changelog. Neobsahuje `vendor/`, testy, nástroje ani dokumentaci. Sestavení je deterministické.
+
+## Komentáře
+
+Editor v komentářích se zapne jen když majitel komentáře ve wp-texy vědomě zapnul (`wp_texy_config()['comments']`), příspěvek má komentáře povolené a host smí komentovat. Komentáře finálně renderuje wp-texy guest profilem, takže náhled používá tutéž cestu `wp_texy_policy()` bez kontextu a nikdy není širší než finální render.
+
+Veřejný náhled hlídá rate limit přes transient, výchozí 30 požadavků za minutu, přihlášený podle uživatele, host podle hashe IP; filtr `wp_texyla_comment_preview_rate_limit` ho umí změnit, nula vypnout. Text nad guest strop `guest_source_limit` z API wp-texy náhled odmítne s 413, protože finální render by ho stejně vypsal escapovaný. Počítadlo bajtů editoru ukazuje tentýž strop.

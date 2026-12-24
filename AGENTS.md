@@ -25,8 +25,8 @@ Jazyk komunikace: čeština.
 
 ## Bezpečnost náhledu
 
-- Handler je jen pro přihlášené uživatele, žádné `nopriv`.
-- Před čtením těla ověř nonce vázaný na příspěvek, `current_user_can('edit_post', $post_id)` a způsobilost příspěvku.
+- Handler náhledu příspěvku je jen pro přihlášené uživatele. Náhled komentáře má i `nopriv` variantu pro hosty, protože editor v komentářích má být i pro ně; hlídá ho rate limit a guest strop délky textu z API wp-texy.
+- Před čtením těla ověř nonce vázaný na příspěvek a způsobilost; u příspěvku navíc `current_user_can('edit_post', $post_id)`, u komentáře zapnuté komentáře ve wp-texy, povolené komentáře příspěvku a případnou registraci.
 - Autora obsahu bere server z databáze přes API wp-texy, nikdy od klienta.
 - Klientská `texyConfig` není autorita. Glue ji zahodí a endpointu předá serverovou konfiguraci z efektivní politiky, zúžené i podle ukládajícího.
 - Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tělo náhledového požadavku. Limit se nezvedá k 1 MiB zdroje ve wp-texy.

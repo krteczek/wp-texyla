@@ -231,4 +231,84 @@ final class WpTexylaTest extends TestCase
         $plugin->enqueueEditor('post.php');
         self::assertSame(['wp-texyla'], WpTexylaStubs::$enqueuedScripts);
     }
+
+    public function testCommentEditorAttributesForGuest(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+        WpTexylaStubs::$loggedIn = false;
+        WpTexylaStubs::$currentUserId = 0;
+
+        $html = (new WpTexyla())->addCommentEditorAttributes(
+            '<textarea name="comment" id="comment"></textarea>',
+        );
+
+        self::assertStringContainsString('data-texyla-config=', $html);
+        self::assertStringContainsString('action=wp_texyla_comment_preview', $html);
+        self::assertStringContainsString('_wpnonce=nonce-wp_texyla_comment_preview_42', $html);
+        self::assertStringContainsString('data-texyla-max-bytes="16384"', $html);
+    }
+
+    public function testCommentEditorStaysPlainWhenNotEligible(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+        $html = '<textarea name="comment" id="comment"></textarea>';
+        $plugin = new WpTexyla();
+
+        WpTexylaStubs::$config['comments'] = false;
+        self::assertSame($html, $plugin->addCommentEditorAttributes($html));
+
+        WpTexylaStubs::$config['comments'] = true;
+        unset(WpTexylaStubs::$config['guest_source_limit']);
+        self::assertSame($html, $plugin->addCommentEditorAttributes($html));
+
+        WpTexylaStubs::$config['guest_source_limit'] = 16384;
+        WpTexylaStubs::$commentsOpen = false;
+        self::assertSame($html, $plugin->addCommentEditorAttributes($html));
+
+        WpTexylaStubs::$commentsOpen = true;
+        WpTexylaStubs::$commentRegistration = true;
+        WpTexylaStubs::$loggedIn = false;
+        self::assertSame($html, $plugin->addCommentEditorAttributes($html));
+    }
+
+    public function testGuestSourceLimitAndTextTooLong(): void
+    {
+        self::assertSame(16384, WpTexyla::guestSourceLimit(['guest_source_limit' => 16384]));
+        self::assertNull(WpTexyla::guestSourceLimit([]));
+        self::assertNull(WpTexyla::guestSourceLimit(['guest_source_limit' => '16384']));
+        self::assertNull(WpTexyla::guestSourceLimit(['guest_source_limit' => 0]));
+
+        $body = static fn (string $text): string => json_encode(
+            ['version' => 2, 'text' => $text, 'texyConfig' => new \stdClass()],
+            JSON_THROW_ON_ERROR,
+        );
+        self::assertFalse(WpTexyla::textTooLong($body(str_repeat('a', 16384)), 16384));
+        self::assertTrue(WpTexyla::textTooLong($body(str_repeat('a', 16385)), 16384));
+        self::assertTrue(WpTexyla::textTooLong($body('x'), null));
+        self::assertFalse(WpTexyla::textTooLong('{', 16384));
+    }
+
+    public function testCommentPreviewRateLimit(): void
+    {
+        $plugin = new WpTexyla();
+        $within = new \ReflectionMethod($plugin, 'withinRateLimit');
+
+        WpTexylaStubs::$currentUserId = 7;
+        self::assertTrue($within->invoke($plugin));
+        self::assertSame(1, WpTexylaStubs::$transients['wp_texyla_preview_u7']);
+
+        WpTexylaStubs::$transients['wp_texyla_preview_u7'] = 30;
+        self::assertFalse($within->invoke($plugin));
+
+        WpTexylaStubs::$currentUserId = 0;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+        self::assertTrue($within->invoke($plugin));
+        $guestKey = 'wp_texyla_preview_' . hash('sha256', '203.0.113.9');
+        self::assertSame(1, WpTexylaStubs::$transients[$guestKey]);
+        unset($_SERVER['REMOTE_ADDR']);
+    }
 }

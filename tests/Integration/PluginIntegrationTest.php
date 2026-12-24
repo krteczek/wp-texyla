@@ -21,6 +21,10 @@ final class PluginIntegrationTest extends TestCase
         self::assertNotFalse(has_filter('the_editor'));
         self::assertNotFalse(has_action('wp_ajax_wp_texyla_preview'));
         self::assertFalse(has_action('wp_ajax_nopriv_wp_texyla_preview'));
+        self::assertNotFalse(has_action('wp_enqueue_scripts'));
+        self::assertNotFalse(has_filter('comment_form_field_comment'));
+        self::assertNotFalse(has_action('wp_ajax_wp_texyla_comment_preview'));
+        self::assertNotFalse(has_action('wp_ajax_nopriv_wp_texyla_comment_preview'));
     }
 
     public function testEditorAttributesForTexyPost(): void

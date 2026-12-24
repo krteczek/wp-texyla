@@ -61,6 +61,10 @@ final class WpTexyla
         add_action('admin_enqueue_scripts', [$plugin, 'enqueueEditor']);
         add_filter('the_editor', [$plugin, 'addEditorAttributes']);
         add_action('wp_ajax_wp_texyla_preview', [$plugin, 'preview']);
+        add_action('wp_enqueue_scripts', [$plugin, 'enqueueCommentEditor']);
+        add_filter('comment_form_field_comment', [$plugin, 'addCommentEditorAttributes']);
+        add_action('wp_ajax_wp_texyla_comment_preview', [$plugin, 'commentPreview']);
+        add_action('wp_ajax_nopriv_wp_texyla_comment_preview', [$plugin, 'commentPreview']);
     }
 
     public function enqueueEditor(string $hookSuffix): void
@@ -120,6 +124,101 @@ final class WpTexyla
         return self::injectAttributes($html, $attributes);
     }
 
+    public function enqueueCommentEditor(): void
+    {
+        $post = $this->currentPost();
+
+        if ($post === null || !is_singular() || !$this->isCommentEligible($post)) {
+            return;
+        }
+
+        wp_enqueue_script(
+            'wp-texyla',
+            plugins_url('texyla/Js/texyla.js', WP_TEXYLA_FILE),
+            [],
+            WP_TEXYLA_VERSION,
+            true,
+        );
+    }
+
+    public function addCommentEditorAttributes(string $html): string
+    {
+        $post = $this->currentPost();
+
+        if ($post === null || !$this->isCommentEligible($post)) {
+            return $html;
+        }
+
+        try {
+            $config = wp_texy_config(['post_id' => $post->ID]);
+            $attributes = (new Editor())->getAttributes(
+                $this->texyForComment($config),
+                $this->commentPreviewUrl($post),
+                self::normalizeTheme(apply_filters('wp_texyla_theme', 'classic')),
+                rtrim(plugins_url('texyla/', WP_TEXYLA_FILE), '/'),
+                WP_TEXYLA_VERSION,
+                self::languageCode(get_user_locale()),
+                false,
+                null,
+                self::guestSourceLimit($config),
+            );
+        } catch (Throwable $error) {
+            $this->log($error);
+
+            return $html;
+        }
+
+        return self::injectAttributes($html, $attributes, 'comment');
+    }
+
+    /**
+     * Náhled komentáře, i pro hosty. Komentáře se finálně renderují
+     * guest profilem, takže náhled nikdy nesmí být širší. Veřejný
+     * endpoint proto hlídá rate limit a guest strop délky textu.
+     */
+    public function commentPreview(): void
+    {
+        if (!$this->isAvailable() || !function_exists('wp_texy_policy')) {
+            $this->failPreview(503, 'WP_TEXY_UNAVAILABLE', 'WP Texy! is not available.');
+        }
+
+        $postId = isset($_GET['post_id']) && is_string($_GET['post_id'])
+            ? (int) $_GET['post_id']
+            : 0;
+        $nonce = isset($_GET['_wpnonce']) && is_string($_GET['_wpnonce'])
+            ? $_GET['_wpnonce']
+            : '';
+
+        if (
+            $postId <= 0
+            || $nonce === ''
+            || !wp_verify_nonce($nonce, 'wp_texyla_comment_preview_' . $postId)
+        ) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        $post = get_post($postId);
+
+        if (!$post instanceof WP_Post || !$this->isCommentEligible($post)) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        if (!$this->withinRateLimit()) {
+            $this->failPreview(429, 'RATE_LIMITED', 'Too many preview requests.');
+        }
+
+        $config = wp_texy_config(['post_id' => $post->ID]);
+        $limit = self::guestSourceLimit($config);
+        $maxRequestSize = $this->maxRequestSize();
+        $raw = $this->readBody($maxRequestSize);
+
+        if (strlen($raw) > $maxRequestSize || self::textTooLong($raw, $limit)) {
+            $this->failPreview(413, 'REQUEST_TOO_LARGE', 'Request body exceeds the allowed size.');
+        }
+
+        $this->runPreview($this->texyForComment($config), $raw, $maxRequestSize);
+    }
+
     public function preview(): void
     {
         if (!$this->isAvailable()) {
@@ -158,8 +257,17 @@ final class WpTexyla
             $this->failPreview(413, 'REQUEST_TOO_LARGE', 'Request body exceeds the allowed size.');
         }
 
+        $this->runPreview($this->texyFor($post), $raw, $maxRequestSize);
+    }
+
+    /**
+     * Společný vnitřek náhledu: klientská konfigurace se zahodí, tělo se
+     * přestaví se serverovou konfigurací a předá nezměněnému endpointu
+     * Texyly s dynamickým serverovým stropem z téže politiky.
+     */
+    private function runPreview(Texy $texy, string $raw, int $maxRequestSize): never
+    {
         try {
-            $texy = $this->texyFor($post);
             $extracted = Config::extract($texy);
             $body = self::rebuildBody($raw, self::endpointConfig($extracted), $maxRequestSize);
 
@@ -261,7 +369,28 @@ final class WpTexyla
         $config = wp_texy_config(['post_id' => $post->ID]);
         // Efektivní politika ukládajícího stejnou cestou jako při uložení,
         // včetně saver_id v kontextu filtru wp_texy_policy.
-        $policy = wp_texy_effective_policy($post->ID, get_current_user_id());
+        return $this->buildTexy(
+            $config,
+            wp_texy_effective_policy($post->ID, get_current_user_id()),
+        );
+    }
+
+    /**
+     * Komentáře finálně renderuje wp-texy guest profilem přes
+     * wp_texy_policy() bez kontextu; náhled používá tutéž cestu.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function texyForComment(array $config): Texy
+    {
+        return $this->buildTexy($config, wp_texy_policy());
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function buildTexy(array $config, \WpTexy\Policy $policy): Texy
+    {
 
         $texy = new Texy();
 
@@ -310,6 +439,112 @@ final class WpTexyla
         ]);
     }
 
+    private function commentPreviewUrl(WP_Post $post): string
+    {
+        return admin_url('admin-ajax.php') . '?' . http_build_query([
+            'action' => 'wp_texyla_comment_preview',
+            'post_id' => $post->ID,
+            '_wpnonce' => wp_create_nonce('wp_texyla_comment_preview_' . $post->ID),
+        ]);
+    }
+
+    /**
+     * Editor v komentářích jen když je majitel ve wp-texy vědomě zapnul,
+     * příspěvek má komentáře povolené a host smí komentovat.
+     */
+    private function isCommentEligible(WP_Post $post): bool
+    {
+        if (!$this->isAvailable() || !function_exists('wp_texy_policy')) {
+            return false;
+        }
+
+        if (!comments_open($post)) {
+            return false;
+        }
+
+        if ((bool) get_option('comment_registration') && !is_user_logged_in()) {
+            return false;
+        }
+
+        $config = wp_texy_config(['post_id' => $post->ID]);
+
+        return ($config['comments'] ?? null) === true
+            && self::guestSourceLimit($config) !== null;
+    }
+
+    /**
+     * Guest strop délky zdroje z API wp-texy; bez něj se editor
+     * v komentářích nenabídne, aby náhled nemohl slíbit víc,
+     * než finální render dovolí.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @internal
+     */
+    public static function guestSourceLimit(array $config): ?int
+    {
+        $limit = $config['guest_source_limit'] ?? null;
+
+        return is_int($limit) && $limit > 0 ? $limit : null;
+    }
+
+    /**
+     * @internal
+     */
+    public static function textTooLong(string $raw, ?int $limit): bool
+    {
+        if ($limit === null) {
+            return true;
+        }
+
+        try {
+            $decoded = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return false;
+        }
+
+        if (!$decoded instanceof \stdClass) {
+            return false;
+        }
+
+        $text = get_object_vars($decoded)['text'] ?? null;
+
+        return is_string($text) && strlen($text) > $limit;
+    }
+
+    /**
+     * Pevné okno přes transient: přihlášený podle uživatele, host podle
+     * hashe IP z REMOTE_ADDR. Čítač není atomický, pár požadavků nad
+     * limit při souběhu projde; pro veřejný náhled to stačí.
+     */
+    private function withinRateLimit(): bool
+    {
+        $limit = apply_filters('wp_texyla_comment_preview_rate_limit', 30);
+
+        if (!is_int($limit) || $limit <= 0) {
+            return true;
+        }
+
+        $userId = get_current_user_id();
+        $key = $userId > 0
+            ? 'wp_texyla_preview_u' . $userId
+            : 'wp_texyla_preview_' . hash(
+                'sha256',
+                is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '',
+            );
+
+        $count = get_transient($key);
+        $count = is_int($count) ? $count : 0;
+
+        if ($count >= $limit) {
+            return false;
+        }
+
+        set_transient($key, $count + 1, 60);
+
+        return true;
+    }
+
     /**
      * @internal
      */
@@ -331,7 +566,7 @@ final class WpTexyla
     }
 
     /**
-     * Vloží atributy Texyly do textarey #content.
+     * Vloží atributy Texyly do textarey s daným id (#content, #comment).
      *
      * Hodnoty už escapoval Texyla\Editor pro HTML atributový kontext,
      * proto se tu znovu neescapují. Když textarea v HTML není přesně
@@ -341,13 +576,13 @@ final class WpTexyla
      *
      * @internal
      */
-    public static function injectAttributes(string $html, array $attributes): string
+    public static function injectAttributes(string $html, array $attributes, string $id = 'content'): string
     {
         // Hodnota atributu v uvozovkách smí obsahovat i >, proto se
         // uvozovkované úseky přeskakují celé, ne po prvním >.
         $quoted = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
         // Atribut id musí stát samostatně; \b by chytilo i data-id.
-        $pattern = '/<textarea\b' . $quoted . '*?(?<![-\w])id=(["\'])content\1' . $quoted . '*>/i';
+        $pattern = '/<textarea\b' . $quoted . '*?(?<![-\w])id=(["\'])' . preg_quote($id, '/') . '\1' . $quoted . '*>/i';
 
         if (preg_match_all($pattern, $html, $matches) !== 1) {
             return $html;

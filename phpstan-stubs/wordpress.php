@@ -106,3 +106,34 @@ function esc_html(string $text): string
 {
     return $text;
 }
+
+
+function comments_open(WP_Post $post): bool
+{
+    return false;
+}
+
+function is_singular(): bool
+{
+    return false;
+}
+
+function is_user_logged_in(): bool
+{
+    return false;
+}
+
+function get_option(string $option): mixed
+{
+    return false;
+}
+
+function get_transient(string $key): mixed
+{
+    return false;
+}
+
+function set_transient(string $key, mixed $value, int $expiration = 0): bool
+{
+    return true;
+}

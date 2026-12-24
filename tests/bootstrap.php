@@ -65,6 +65,17 @@ final class WpTexylaStubs
 
     public static bool $canEditPost = true;
 
+    public static bool $commentsOpen = true;
+
+    public static bool $isSingular = true;
+
+    public static bool $loggedIn = true;
+
+    public static bool $commentRegistration = false;
+
+    /** @var array<string, mixed> */
+    public static array $transients = [];
+
     public static function reset(): void
     {
         self::$config = [
@@ -80,6 +91,8 @@ final class WpTexylaStubs
                 'hyphenation' => true,
             ],
             'post_types' => ['post'],
+            'comments' => true,
+            'guest_source_limit' => 16384,
         ];
         self::$policies = [
             'post' => new \WpTexy\Policy(
@@ -110,6 +123,11 @@ final class WpTexylaStubs
         self::$currentUserId = 2;
         self::$isAdmin = true;
         self::$canEditPost = true;
+        self::$commentsOpen = true;
+        self::$isSingular = true;
+        self::$loggedIn = true;
+        self::$commentRegistration = false;
+        self::$transients = [];
         $GLOBALS['pagenow'] = 'post.php';
     }
 }
@@ -219,4 +237,39 @@ function wp_texy_effective_policy(int $post_id, int $saver_id): \WpTexy\Policy
 {
     return WpTexylaStubs::$policies['post']
         ->intersect(WpTexylaStubs::$policies['author']);
+}
+
+
+function comments_open(WP_Post $post): bool
+{
+    return WpTexylaStubs::$commentsOpen;
+}
+
+function is_singular(): bool
+{
+    return WpTexylaStubs::$isSingular;
+}
+
+function is_user_logged_in(): bool
+{
+    return WpTexylaStubs::$loggedIn;
+}
+
+function get_option(string $option): mixed
+{
+    return $option === 'comment_registration'
+        ? WpTexylaStubs::$commentRegistration
+        : false;
+}
+
+function get_transient(string $key): mixed
+{
+    return WpTexylaStubs::$transients[$key] ?? false;
+}
+
+function set_transient(string $key, mixed $value, int $expiration = 0): bool
+{
+    WpTexylaStubs::$transients[$key] = $value;
+
+    return true;
 }

@@ -12,7 +12,7 @@ Texyla editor for WP Texy!: toolbar and AJAX preview for Texy! content in WordPr
 
 == Description ==
 
-WP Texyla adds the Texyla editor to the WordPress post editor for content handled by WP Texy!.
+WP Texyla adds the Texyla editor to the WordPress post editor for content handled by WP Texy!. When comments are enabled in WP Texy!, the editor also appears in the comment form, including for guests, with a guest-policy preview, a rate limit and the guest source length limit.
 
 WP Texy! provides the engine and the security policy. Texyla provides the editor and the preview. WP Texyla only connects them.
 
