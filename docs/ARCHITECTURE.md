@@ -51,7 +51,7 @@ Jedna finální třída `WpTexyla\WpTexyla`, přesně tři hooky:
 
 Editor se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to `auto-draft` (i starší opuštěný, otevřený přes `post.php`). Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje.
 
-Instance Texy pro editor se skládá jako ve wp-texy Rendereru: locale a render config z `wp_texy_config()`, vlastní syntaxe přes filtr `wp_texy_syntaxes`, politika `wp_texy_policy(post_id)` zúžená průnikem s politikou aktuálního uživatele. Atributy připraví `Texyla\Editor`.
+Instance Texy pro editor se skládá jako ve wp-texy Rendereru: locale a render config z `wp_texy_config()`, vlastní syntaxe přes filtr `wp_texy_syntaxes`, efektivní politika ukládajícího z `wp_texy_effective_policy(post_id, aktuální uživatel)`, stejnou cestou jako při uložení. Atributy připraví `Texyla\Editor`.
 
 Výchozí téma je `classic`, filtr `wp_texyla_theme` smí vybrat classic, light nebo modern. Jazyk rozhraní se bere z `get_user_locale()`. Toolbar ani počítadlo bajtů se nepředávají.
 

@@ -8,6 +8,7 @@ Všechny podstatné změny projektu WP Texyla.
 
 - Skelet pluginu: bootstrap, jeden glue soubor, překlopený runtime Texyly se sync manifestem, nástroje pro sync, kontrolu a deterministický ZIP, testy a CI.
 - Editor obsahu příspěvku v administraci pro Texy post typy a náhled přes `admin-ajax.php` s limitem 160 KiB na celé tělo požadavku.
+- Překlopený runtime Texyly synchronizovaný z vydané verze 2.0.0; efektivní politika náhledu z `wp_texy_effective_policy()`, serverový strop kryje i schémata URL.
 
 ### Fixed
 

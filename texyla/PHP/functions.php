@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Texyla;
 
 /**
- * Tovární funkce pro Editor.
+ * Factory function for Editor.
  */
 function editor(): Editor
 {

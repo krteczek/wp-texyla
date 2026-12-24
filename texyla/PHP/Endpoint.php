@@ -17,12 +17,10 @@ final class Endpoint
     private const CONTRACT_VERSION = 2;
 
     /**
-     * @param array<string, mixed>|null $serverConfig Serverový strop;
-     *                                                 null = načíst
-     *                                                 z texyla-security.json.
-     * @param array<string, string>|null $emoticons Mapa emotikonů;
-     *                                               null = načíst
-     *                                               z texyla-emoticons.json.
+     * @param array<string, mixed>|null $serverConfig Server cap; null = load
+     *     from texyla-security.json.
+     * @param array<string, string>|null $emoticons Emoticon map; null = load
+     *     from texyla-emoticons.json.
      */
     public function __construct(
         private readonly RequestBodyReader $input = new PhpInputStream(),
@@ -50,20 +48,20 @@ final class Endpoint
         try {
             $securityConfig = SecurityConfiguration::fromConstants();
 
-            // 1. Kontrola metody.
+            // 1. Method check.
             if ($this->context->getMethod() !== 'POST') {
                 $this->emitError(405, 'METHOD_NOT_ALLOWED', 'Only POST is allowed.', $messages);
                 return;
             }
 
-            // 2. Kontrola Content-Type.
+            // 2. Content-Type check.
             $contentTypes = Config::loadEndpointContentType();
             if ($this->context->getContentType() !== $contentTypes['request']) {
                 $this->emitError(415, 'UNSUPPORTED_MEDIA_TYPE', sprintf('Content-Type must be "%s".', $contentTypes['request']), $messages);
                 return;
             }
 
-            // 3. Čtení vstupu (omezené).
+            // 3. Reading the input (bounded).
             $raw = $this->input->read($securityConfig->getMaxRequestSize());
 
             if (strlen($raw) > $securityConfig->getMaxRequestSize()) {
@@ -71,11 +69,11 @@ final class Endpoint
                 return;
             }
 
-            // 4. Parsování requestu. Samostatný limit délky textu není:
-            // velikost celého těla hlídá krok 3.
+            // 4. Parsing the request. There is no separate text length limit:
+            // step 3 guards the size of the whole body.
             $request = $this->parseRequest($raw);
 
-            // 5. Renderování (s explicitním serverConfig).
+            // 5. Rendering (with an explicit serverConfig).
             $html = $this->renderWithMessages(
                 $request->text,
                 $request->texyConfig,
@@ -99,7 +97,7 @@ final class Endpoint
     }
 
     /**
-     * Vyrenderuje text přes Texy 4 s danou konfigurací.
+     * Renders text through Texy 4 with the given configuration.
      *
      * @param array<string, mixed> $texyConfig
      * @param array<string, mixed>|null $serverConfig
@@ -143,10 +141,11 @@ final class Endpoint
 
         $texy = new Texy();
 
-        // Explicitní: pokud je strop null, žádný strop.
-        // Pokud je [], také žádný strop.
-        // Pokud je pole, použije se.
-        if ($serverConfig !== null && $serverConfig !== []) {
+        // The cap is always applied. An empty cap [] means no cap for
+        // allowedSyntax/config/htmlPolicy, but urlPolicy still gets the
+        // shipped default schemes: a missing urlPolicy section must not
+        // leave a public endpoint without a scheme ceiling.
+        if ($serverConfig !== null) {
             $constrained = Config::constrain($texyConfig, $serverConfig);
             $texyConfig = $constrained['config'];
             $messages = $constrained['messages'];
@@ -154,8 +153,9 @@ final class Endpoint
 
         $applied = Config::apply($texy, $texyConfig);
 
-        // Mapa emotikonů je serverová, ne klientská: nastaví se až po
-        // aplikaci klientské konfigurace a klient ji nemůže změnit.
+        // The emoticon map is server-side, not client-side: it is set only
+        // after the client configuration is applied, and the client cannot
+        // change it.
         $texy->config->emoticons = $emoticons;
 
         foreach ($applied['error'] as $error) {
@@ -197,8 +197,8 @@ final class Endpoint
         }
 
         try {
-            // Bez asociativního dekódování: JSON pole se nesmí slít
-            // s objektem ("[]" není "{}"), kontrakt vyžaduje objekt.
+            // Without associative decoding: a JSON array must not merge with
+            // an object ("[]" is not "{}"); the contract requires an object.
             $decoded = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new EndpointException('INVALID_JSON', 'Invalid JSON.');
@@ -228,9 +228,9 @@ final class Endpoint
             throw new EndpointException('INVALID_REQUEST', 'Field "texyConfig" must be an object.', params: ['reason' => 'texy_config_not_object']);
         }
 
-        // Kořen je objekt z definice ("texyConfig": {} je prázdná
-        // konfigurace); vnořené objekty si identitu objekt/seznam
-        // zachovávají pro strukturální validaci.
+        // The root is an object by definition ("texyConfig": {} is an empty
+        // configuration); nested objects keep their object/list identity
+        // for structural validation.
         /** @var array<string, mixed> $texyConfig */
         $texyConfig = ConfigLoader::objectToArray(get_object_vars($texyConfigRaw));
 

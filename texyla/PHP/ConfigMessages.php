@@ -5,24 +5,25 @@ declare(strict_types=1);
 namespace Texyla;
 
 /**
- * Sestavování chyb a varování pro odpověď endpointu.
+ * Building errors and warnings for the endpoint response.
  *
- * Interní třída.
+ * Internal class.
  *
  * @internal
  */
 final class ConfigMessages
 {
     /**
-     * Přidá chybu. Anglický text `$message` je záložní; klient zprávu
-     * překládá podle `$code` a doplňuje do ní `$params` (např. název syntaxe).
+     * Adds an error. The English text in `$message` is a fallback; the
+     * client translates the message by `$code` and fills `$params` into it
+     * (e.g. the syntax name).
      *
      * @param array{
      *     error: list<array{code: string, message: string, params?: array<string, int|string>}>,
      *     warning: list<array{code: string, message: string, params?: array<string, int|string>}>
      * } $messages
-     * @param array<string, int|string> $params Proměnné části zprávy; položka `reason`
-     *     rozlišuje varianty téhož kódu
+     * @param array<string, int|string> $params Variable parts of the message; the
+     *     `reason` item distinguishes variants of the same code
      */
     public static function addError(
         array &$messages,
@@ -43,15 +44,16 @@ final class ConfigMessages
     }
 
     /**
-     * Přidá varování. Anglický text `$message` je záložní; klient zprávu
-     * překládá podle `$code` a doplňuje do ní `$params` (např. název syntaxe).
+     * Adds a warning. The English text in `$message` is a fallback; the
+     * client translates the message by `$code` and fills `$params` into it
+     * (e.g. the syntax name).
      *
      * @param array{
      *     error: list<array{code: string, message: string, params?: array<string, int|string>}>,
      *     warning: list<array{code: string, message: string, params?: array<string, int|string>}>
      * } $messages
-     * @param array<string, int|string> $params Proměnné části zprávy; položka `reason`
-     *     rozlišuje varianty téhož kódu
+     * @param array<string, int|string> $params Variable parts of the message; the
+     *     `reason` item distinguishes variants of the same code
      */
     public static function addWarning(
         array &$messages,

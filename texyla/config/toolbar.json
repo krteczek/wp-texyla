@@ -316,6 +316,7 @@
       "icon": "icons-svg/Link.svg",
       "type": "dialog",
       "syntax": [
+        "phrase/span",
         "phrase/link"
       ],
       "enabled": true,
@@ -358,7 +359,8 @@
           {
             "name": "text",
             "type": "text",
-            "required": true
+            "required": true,
+            "singleWord": true
           },
           {
             "name": "url",
@@ -436,6 +438,7 @@
       "icon": "icons-svg/Anchor.svg",
       "type": "dialog",
       "syntax": [
+        "phrase/span",
         "phrase/link",
         "link/reference"
       ],

@@ -7,23 +7,24 @@ namespace Texyla;
 use Texy\Texy;
 
 /**
- * Veřejná fasáda konfigurace Texyly.
+ * Public facade for Texyla configuration.
  *
- * Implementace je rozdělená do interních tříd: {@see ConfigLoader} (načítání
- * souborů), {@see ConfigExtractor} (extrakce z Texy), {@see ConfigApplier}
- * (aplikace konfigurace od klienta) a {@see ServerCap} (serverový strop).
+ * The implementation is split into internal classes: {@see ConfigLoader}
+ * (loading files), {@see ConfigExtractor} (extraction from Texy),
+ * {@see ConfigApplier} (applying client configuration) and
+ * {@see ServerCap} (the server cap).
  */
 final class Config
 {
     /**
-     * Načte registr platných syntaxí Texy 4.
+     * Loads the registry of valid Texy 4 syntaxes.
      *
-     * Zdroj: Texyla/config/valid-syntax-keys.json — jediný zdroj pravdy
-     * pro PHP i JS/TS. Obsahuje všechny nativní syntaxe Texy 4.
+     * Source: Texyla/config/valid-syntax-keys.json — the single source of
+     * truth for PHP and JS/TS. It contains all native Texy 4 syntaxes.
      *
      * @return list<string>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadValidSyntaxKeys(): array
     {
@@ -31,22 +32,23 @@ final class Config
     }
 
     /**
-     * Načte serverový strop.
+     * Loads the server cap.
      *
-     * Pořadí hledání:
-     *  1. `$configDir/texyla-security.json` (adresář mimo balíček),
-     *  2. `TEXYLA_CONFIG_DIR/texyla-security.json`, je-li konstanta definovaná,
-     *  3. `Texyla/config/texyla-security.json` (soubor dodávaný s knihovnou).
+     * Search order:
+     *  1. `$configDir/texyla-security.json` (a directory outside the package),
+     *  2. `TEXYLA_CONFIG_DIR/texyla-security.json`, if the constant is defined,
+     *  3. `Texyla/config/texyla-security.json` (the file shipped with the library).
      *
-     * Když soubor v adresáři aplikace neexistuje, použije se dodávaný.
-     * Když existuje, ale je neplatný, vyhodí se výjimka: politika se
-     * nikdy nesmí tiše změnit na jinou, než jakou aplikace napsala.
+     * If the file does not exist in the application directory, the shipped
+     * one is used. If it exists but is invalid, an exception is thrown: the
+     * policy must never silently change into something other than what the
+     * application wrote.
      *
-     * @param string|null $configDir Adresář s konfigurací aplikace.
+     * @param string|null $configDir The application's configuration directory.
      *
      * @return array<string, mixed>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadServerConfig(?string $configDir = null): array
     {
@@ -54,27 +56,28 @@ final class Config
     }
 
     /**
-     * Načte mapu emotikonů sdílenou endpointem a hostitelskou aplikací.
+     * Loads the emoticon map shared by the endpoint and the host application.
      *
-     * Pořadí hledání:
-     *  1. `$configDir/texyla-emoticons.json` (adresář mimo balíček),
-     *  2. `TEXYLA_CONFIG_DIR/texyla-emoticons.json`, je-li konstanta definovaná,
-     *  3. `Texyla/config/texyla-emoticons.json` (nativní mapa Texy).
+     * Search order:
+     *  1. `$configDir/texyla-emoticons.json` (a directory outside the package),
+     *  2. `TEXYLA_CONFIG_DIR/texyla-emoticons.json`, if the constant is defined,
+     *  3. `Texyla/config/texyla-emoticons.json` (Texy's native map).
      *
-     * Soubor je holá mapa zkratka → náhrada a je jediným místem, kde se
-     * mapa nastavuje: endpoint ji použije pro náhled a hostitelská
-     * aplikace tutéž mapu pro vlastní renderování, takže se náhled
-     * nemůže rozejít s výsledkem. Přes textareu se mapa nepřenáší.
+     * The file is a bare shortcut → replacement map and the only place where
+     * the map is configured: the endpoint uses it for the preview and the
+     * host application uses the same map for its own rendering, so the
+     * preview cannot diverge from the result. The map is not transferred
+     * through the textarea.
      *
-     * Když soubor v adresáři aplikace neexistuje, použije se dodávaný.
-     * Když existuje, ale je neplatný, vyhodí se výjimka. Prázdná mapa
-     * `{}` znamená žádné emotikony.
+     * If the file does not exist in the application directory, the shipped
+     * one is used. If it exists but is invalid, an exception is thrown. An
+     * empty map `{}` means no emoticons.
      *
-     * @param string|null $configDir Adresář s konfigurací aplikace.
+     * @param string|null $configDir The application's configuration directory.
      *
      * @return array<string, string>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadEmoticons(?string $configDir = null): array
     {
@@ -82,11 +85,11 @@ final class Config
     }
 
     /**
-     * Načte Content-Type hlavičky pro endpoint.
+     * Loads the Content-Type headers for the endpoint.
      *
      * @return array{request: string, response: string}
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadEndpointContentType(): array
     {
@@ -94,14 +97,14 @@ final class Config
     }
 
     /**
-     * Extrahuje serializovatelnou konfiguraci z Texy instance.
+     * Extracts the serializable configuration from a Texy instance.
      *
      * @return array{
      *     allowedSyntax: list<string>,
-     *     warnings: list<array{code: string, message: string, syntax: string}>,
+     *     warnings: list<array{code: string, message: string, syntax?: string, option?: string, params?: array<string, string>}>,
      *     config: array<string, mixed>,
      *     htmlPolicy: array<string, mixed>,
-     *     urlPolicy: array{linkPattern: ?string, imagePattern: ?string},
+     *     urlPolicy: array{linkSchemes: list<string>, imageSchemes: list<string>},
      *     htmlOutput: array<string, mixed>,
      * }
      */
@@ -111,9 +114,9 @@ final class Config
     }
 
     /**
-     * Aplikuje konfiguraci na Texy instanci.
+     * Applies configuration to a Texy instance.
      *
-     * Neplatné položky se ignorují, ostatní platné položky se aplikují.
+     * Invalid items are ignored; the remaining valid items are applied.
      *
      * @param array<string, mixed> $config
      *
@@ -128,15 +131,17 @@ final class Config
     }
 
     /**
-     * Protne klientskou konfiguraci se serverovým stropem.
+     * Intersects the client configuration with the server cap.
      *
-     * Serverový strop má stejný tvar jako konfigurace instance. Texyla ho
-     * nikdy nepoužije k rozšíření toho, co poslal klient – jen k zúžení.
-     * Co server nezmíní, zůstává na klientovi. Klíč allowedSyntax nebo
-     * htmlPolicy, který klient vůbec neposlal, se stropem nedoplňuje
-     * (platí bezpečný výchozí stav z apply()). Výjimkou je config:
-     * serverové hodnoty se vynucují vždy, i když klient blok config
-     * vynechal nebo poslal neplatně.
+     * The server cap has the same shape as the instance configuration.
+     * Texyla never uses it to broaden what the client sent — only to narrow
+     * it. Whatever the server does not mention is left to the client. An
+     * allowedSyntax or htmlPolicy key that the client did not send at all
+     * is not filled in from the cap (the safe default state from apply()
+     * applies). The exception is config: server values are always enforced,
+     * even if the client omitted the config block or sent it invalid.
+     * urlPolicy is intersected with the server's scheme lists, or with
+     * the shipped default schemes when the cap has no urlPolicy section.
      *
      * @param array<string, mixed> $requested
      * @param array<string, mixed> $server
@@ -149,7 +154,7 @@ final class Config
      *     }
      * }
      *
-     * @throws \InvalidArgumentException při neplatném serverovém stropu
+     * @throws \InvalidArgumentException on an invalid server cap
      */
     public static function constrain(array $requested, array $server): array
     {

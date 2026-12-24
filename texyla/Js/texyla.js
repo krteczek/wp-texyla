@@ -1,15 +1,16 @@
-/* Texyla – generováno z Texyla/Js/*.ts, neupravujte ručně. */
+/* Texyla – generated from Texyla/Js/*.ts, do not edit manually. */
 "use strict";
 (() => {
   // Texyla/Js/lifecycle.ts
   var ALLOWED_TRANSITIONS = {
-    created: ["initializing", "failed"],
-    initializing: ["ready", "failed"],
+    created: ["initializing", "failed", "destroying"],
+    initializing: ["ready", "failed", "destroying"],
+    // destroy while waiting for a language pack
     ready: ["destroying"],
     destroying: ["destroyed"],
     destroyed: [],
     failed: ["initializing", "destroying"]
-    // destroy i po chybě inicializace
+    // destroy even after an initialization error
   };
   var Lifecycle = class {
     constructor() {
@@ -21,7 +22,7 @@
     is(state) {
       return this._state === state;
     }
-    /** Provede přechod, nebo vyhodí chybu. */
+    /** Performs the transition, or throws an error. */
     transitionTo(next) {
       const allowed = ALLOWED_TRANSITIONS[this._state];
       if (!allowed.includes(next)) {
@@ -520,6 +521,7 @@
         icon: "icons-svg/Link.svg",
         type: "dialog",
         syntax: [
+          "phrase/span",
           "phrase/link"
         ],
         enabled: true,
@@ -562,7 +564,8 @@
             {
               name: "text",
               type: "text",
-              required: true
+              required: true,
+              singleWord: true
             },
             {
               name: "url",
@@ -640,6 +643,7 @@
         icon: "icons-svg/Anchor.svg",
         type: "dialog",
         syntax: [
+          "phrase/span",
           "phrase/link",
           "link/reference"
         ],
@@ -1433,6 +1437,7 @@
       "dialog.submit": "Vlo\u017Eit",
       "dialog.cancel": "Zru\u0161it",
       "dialog.required": "Vypl\u0148te pros\xEDm povinn\xE1 pole.",
+      "dialog.singleWord": "Jednoduch\xFD odkaz um\xED jen jedno slovo; pro v\xEDceslovn\xFD text pou\u017Eij wiki nebo markdown odkaz.",
       "dialog.text": "Text",
       "dialog.title": "Vysv\u011Btlen\xED",
       "dialog.url": "URL",
@@ -1508,7 +1513,10 @@
       "message.SERVER_RESTRICTED_SYNTAX": "Syntaxe \u201E{syntax}\u201C nen\xED povolena konfigurac\xED serveru.",
       "message.SERVER_FORCED_CONFIG": "config.{option} byla p\u0159eps\xE1na konfigurac\xED serveru.",
       "message.SERVER_RESTRICTED_HTML_POLICY": "Server omezil HTML v\xFDstup (htmlPolicy.{option}); povolen\xE9 syntaxe Texy to nem\u011Bn\xED.",
+      "message.SERVER_RESTRICTED_URL_POLICY": "Server omezil povolen\xE1 sch\xE9mata URL (urlPolicy.{option}).",
+      "message.SERVER_RESTRICTED_HTML_OUTPUT": "Server omezil v\xFDstup HTML (htmlOutput.{option}).",
       "message.unknown-syntax": "Syntaxe \u201E{syntax}\u201C je povolena v nastaven\xED Texy, ale Texyla ji nezn\xE1. Z bezpe\u010Dnostn\xEDch d\u016Fvod\u016F byla ignorov\xE1na.",
+      "message.unsupported-url-policy": "Vzor urlPolicy.{option} v nastaven\xED Texy nelze p\u0159en\xE9st jako seznam sch\xE9mat. V n\xE1hledu nen\xED povoleno \u017E\xE1dn\xE9 sch\xE9ma.",
       "message.INVALID_REQUEST.empty_body": "T\u011Blo po\u017Eadavku je pr\xE1zdn\xE9.",
       "message.INVALID_REQUEST.not_object": "Po\u017Eadavek mus\xED b\xFDt objekt JSON.",
       "message.INVALID_REQUEST.text_not_string": "Pole \u201Etext\u201C mus\xED b\xFDt \u0159et\u011Bzec.",
@@ -1521,9 +1529,7 @@
       "message.INVALID_TEXY_CONFIG_VALUE.map": "config.{option} mus\xED b\xFDt objekt mapuj\xEDc\xED \u0159et\u011Bzce na \u0159et\u011Bzce.",
       "message.INVALID_URL_POLICY": "urlPolicy mus\xED b\xFDt objekt.",
       "message.UNKNOWN_URL_POLICY_OPTION": "Nezn\xE1m\xE1 volba urlPolicy \u201E{option}\u201C byla ignorov\xE1na.",
-      "message.INVALID_URL_POLICY_VALUE.nullable_string": "urlPolicy.{option} mus\xED b\xFDt \u0159et\u011Bzec nebo null.",
-      "message.INVALID_URL_POLICY_VALUE.pattern_length": "urlPolicy.{option} sm\xED m\xEDt nejv\xFD\u0161e {max} bajt\u016F.",
-      "message.INVALID_URL_POLICY_VALUE.pattern": "urlPolicy.{option} mus\xED b\xFDt platn\xFD regul\xE1rn\xED v\xFDraz.",
+      "message.INVALID_URL_POLICY_VALUE.scheme_list": "urlPolicy.{option} mus\xED b\xFDt seznam sch\xE9mat z registru url-schemes.",
       "message.INVALID_HTML_OUTPUT": "htmlOutput mus\xED b\xFDt objekt.",
       "message.UNKNOWN_HTML_OUTPUT_OPTION": "Nezn\xE1m\xE1 volba htmlOutput \u201E{option}\u201C byla ignorov\xE1na.",
       "message.INVALID_HTML_OUTPUT_VALUE.boolean": "htmlOutput.{option} mus\xED b\xFDt boolean.",
@@ -1654,6 +1660,7 @@
       "dialog.submit": "Insert",
       "dialog.cancel": "Cancel",
       "dialog.required": "Please fill in the required fields.",
+      "dialog.singleWord": "The simple link takes a single word only; for multi-word text use the wiki or Markdown link.",
       "dialog.text": "Text",
       "dialog.title": "Explanation",
       "dialog.url": "URL",
@@ -1729,7 +1736,10 @@
       "message.SERVER_RESTRICTED_SYNTAX": 'Syntax "{syntax}" is not allowed by the server configuration.',
       "message.SERVER_FORCED_CONFIG": "config.{option} was overridden by the server configuration.",
       "message.SERVER_RESTRICTED_HTML_POLICY": "The server restricted the HTML output (htmlPolicy.{option}); the allowed Texy syntaxes are unchanged.",
+      "message.SERVER_RESTRICTED_URL_POLICY": "The server restricted the allowed URL schemes (urlPolicy.{option}).",
+      "message.SERVER_RESTRICTED_HTML_OUTPUT": "The server restricted the HTML output (htmlOutput.{option}).",
       "message.unknown-syntax": 'Syntax "{syntax}" is enabled in your Texy configuration, but Texyla does not know it. It was ignored for security reasons.',
+      "message.unsupported-url-policy": "The urlPolicy.{option} pattern in your Texy configuration cannot be transferred as a scheme list. No scheme is allowed in the preview.",
       "message.INVALID_REQUEST.empty_body": "The request body is empty.",
       "message.INVALID_REQUEST.not_object": "The request must be a JSON object.",
       "message.INVALID_REQUEST.text_not_string": 'The "text" field must be a string.',
@@ -1742,9 +1752,7 @@
       "message.INVALID_TEXY_CONFIG_VALUE.map": "config.{option} must be an object mapping strings to strings.",
       "message.INVALID_URL_POLICY": "urlPolicy must be an object.",
       "message.UNKNOWN_URL_POLICY_OPTION": 'Unknown urlPolicy option "{option}" was ignored.',
-      "message.INVALID_URL_POLICY_VALUE.nullable_string": "urlPolicy.{option} must be a string or null.",
-      "message.INVALID_URL_POLICY_VALUE.pattern_length": "urlPolicy.{option} must be at most {max} bytes.",
-      "message.INVALID_URL_POLICY_VALUE.pattern": "urlPolicy.{option} must be a valid regular expression.",
+      "message.INVALID_URL_POLICY_VALUE.scheme_list": "urlPolicy.{option} must be a list of schemes from the url-schemes registry.",
       "message.INVALID_HTML_OUTPUT": "htmlOutput must be an object.",
       "message.UNKNOWN_HTML_OUTPUT_OPTION": 'Unknown htmlOutput option "{option}" was ignored.',
       "message.INVALID_HTML_OUTPUT_VALUE.boolean": "htmlOutput.{option} must be a boolean.",
@@ -1758,36 +1766,312 @@
     }
   };
 
-  // Texyla/Js/button-registry.ts
-  var cachedMap = null;
-  function getToolbarMap(override) {
-    if (override !== void 0 && override !== null) {
-      return validateToolbarMap(override);
+  // Texyla/Js/theme.ts
+  var DEFAULT_THEME = "classic";
+  var DEFAULT_ASSETS_BASE = "texyla";
+  var THEME_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/i;
+  function normalizeThemeName(theme) {
+    if (theme === null || !THEME_NAME_PATTERN.test(theme)) {
+      return DEFAULT_THEME;
     }
-    if (cachedMap === null) {
-      cachedMap = validateToolbarMap(toolbar_default);
+    return theme;
+  }
+  function normalizeAssetsBase(base) {
+    const value = (base ?? "").trim();
+    if (value === "") {
+      return DEFAULT_ASSETS_BASE;
     }
-    return cachedMap;
+    return value.replace(/\/+$/, "");
   }
-  function getButtons(override) {
-    return getToolbarMap(override).buttons;
+  function themeStylesheetHref(assetsBase, theme, version = null) {
+    return withVersion(`${assetsBase}/themes/${theme}/theme.css`, version);
   }
-  var DEFAULT_LANGUAGE = "cs";
-  function getAvailableLanguages() {
-    return Object.keys(translations_default);
+  function iconUrl(assetsBase, theme, icon, version = null) {
+    return withVersion(`${assetsBase}/themes/${theme}/${icon}`, version);
   }
-  function resolveLanguage(requested) {
-    if (typeof requested === "string") {
-      const normalized = requested.trim().toLowerCase();
-      if (getAvailableLanguages().includes(normalized)) {
-        return normalized;
+  function assetUrl(assetsBase, path, version = null) {
+    return withVersion(
+      `${assetsBase}/${path.replace(/^\/+/, "")}`,
+      version
+    );
+  }
+  function withVersion(url, version) {
+    if (version === null || version === "") {
+      return url;
+    }
+    return `${url}?v=${encodeURIComponent(version)}`;
+  }
+  function wrapperClassName(theme) {
+    return `texyla-wrap texyla-theme-${theme}`;
+  }
+  function ensureThemeStylesheet(assetsBase, theme, version = null) {
+    const href = themeStylesheetHref(assetsBase, theme, version);
+    const target = absoluteUrl(href);
+    const links = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    );
+    for (const link2 of links) {
+      if (absoluteUrl(link2.getAttribute("href") ?? "") === target) {
+        return;
       }
     }
-    return DEFAULT_LANGUAGE;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.dataset.texylaTheme = theme;
+    const head = document.head ?? document.documentElement;
+    head.appendChild(link);
+  }
+  function absoluteUrl(href) {
+    try {
+      return new URL(href, document.baseURI).href;
+    } catch {
+      return href;
+    }
+  }
+
+  // Texyla/Js/language.ts
+  var DEFAULT_LANGUAGE = "en";
+  var BAKED_LANGUAGES = ["cs", "en"];
+  var SUPPORTED_PACK_FORMAT = 1;
+  var MAX_PACK_BYTES = 256 * 1024;
+  var MAX_STRING_LENGTH = 2e3;
+  var MAX_NAME_LENGTH = 100;
+  var LANGUAGE_PACK_TIMEOUT_MS = 3e3;
+  var LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}$/;
+  var baked = translations_default;
+  var english = baked[DEFAULT_LANGUAGE] ?? {};
+  var loadedPacks = /* @__PURE__ */ new Map();
+  var packRequests = /* @__PURE__ */ new Map();
+  var indexRequests = /* @__PURE__ */ new Map();
+  function normalizeLanguageCode(requested) {
+    if (typeof requested !== "string") {
+      return null;
+    }
+    const normalized = requested.trim().toLowerCase();
+    return LANGUAGE_CODE_PATTERN.test(normalized) ? normalized : null;
+  }
+  function isBakedLanguage(code) {
+    return BAKED_LANGUAGES.includes(code);
+  }
+  function isLanguageReady(code) {
+    return isBakedLanguage(code) || loadedPacks.has(code);
+  }
+  function resolveLanguage(requested) {
+    return normalizeLanguageCode(requested) ?? DEFAULT_LANGUAGE;
   }
   function getTranslations(language) {
-    const all = translations_default;
-    return all[language] ?? {};
+    const code = normalizeLanguageCode(language);
+    if (code !== null) {
+      const pack = loadedPacks.get(code);
+      if (pack !== void 0) {
+        return pack.translations;
+      }
+      const dictionary = baked[code];
+      if (dictionary !== void 0) {
+        return dictionary;
+      }
+    }
+    return english;
+  }
+  function getLanguageName(language) {
+    const code = normalizeLanguageCode(language);
+    return code === null ? null : loadedPacks.get(code)?.name ?? null;
+  }
+  function parseLanguageList(raw) {
+    if (raw === null || raw === void 0) {
+      return null;
+    }
+    const languages = [];
+    for (const part of raw.split(",")) {
+      const code = normalizeLanguageCode(part);
+      if (code !== null && !languages.includes(code)) {
+        languages.push(code);
+      }
+    }
+    for (const code of BAKED_LANGUAGES) {
+      if (!languages.includes(code)) {
+        languages.push(code);
+      }
+    }
+    return languages;
+  }
+  function loadLanguagePack(code, assetsBase, assetsVersion = null) {
+    const normalized = normalizeLanguageCode(code);
+    if (normalized === null) {
+      console.warn(
+        `Texyla: invalid language code "${code}"; no language pack was loaded.`
+      );
+      return Promise.resolve(null);
+    }
+    if (isBakedLanguage(normalized)) {
+      return Promise.resolve({
+        language: normalized,
+        name: null,
+        translations: getTranslations(normalized)
+      });
+    }
+    const key = `${assetsBase}
+${assetsVersion ?? ""}
+${normalized}`;
+    const existing = packRequests.get(key);
+    if (existing !== void 0) {
+      return existing;
+    }
+    const request = fetchLanguagePack(normalized, assetsBase, assetsVersion);
+    packRequests.set(key, request);
+    void request.then((pack) => {
+      if (pack === null && packRequests.get(key) === request) {
+        packRequests.delete(key);
+      }
+    });
+    return request;
+  }
+  async function fetchLanguagePack(code, assetsBase, assetsVersion) {
+    const url = assetUrl(assetsBase, `lang/${code}.json`, assetsVersion);
+    const data = await fetchJson(url, `language pack "${code}"`);
+    if (data === null) {
+      return null;
+    }
+    const pack = validateLanguagePack(data, code);
+    if (pack === null) {
+      console.warn(
+        `Texyla: language pack "${code}" (${url}) is not a valid pack; ignoring it.`
+      );
+      return null;
+    }
+    loadedPacks.set(code, pack);
+    return pack;
+  }
+  function loadLanguageIndex(assetsBase, assetsVersion = null) {
+    const key = `${assetsBase}
+${assetsVersion ?? ""}`;
+    const existing = indexRequests.get(key);
+    if (existing !== void 0) {
+      return existing;
+    }
+    const request = fetchLanguageIndex(assetsBase, assetsVersion);
+    indexRequests.set(key, request);
+    void request.then((languages) => {
+      if (languages === null && indexRequests.get(key) === request) {
+        indexRequests.delete(key);
+      }
+    });
+    return request;
+  }
+  async function fetchLanguageIndex(assetsBase, assetsVersion) {
+    const url = assetUrl(assetsBase, "lang/index.json", assetsVersion);
+    const data = await fetchJson(url, "language index");
+    if (data === null) {
+      return null;
+    }
+    const languages = validateLanguageIndex(data);
+    if (languages === null) {
+      console.warn(
+        `Texyla: language index (${url}) is not valid; ignoring it.`
+      );
+      return null;
+    }
+    return languages;
+  }
+  async function fetchJson(url, what) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+    }, LANGUAGE_PACK_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) {
+        console.warn(
+          `Texyla: ${what} could not be loaded (${url}: HTTP ${response.status}).`
+        );
+        return null;
+      }
+      const text = await response.text();
+      if (new TextEncoder().encode(text).length > MAX_PACK_BYTES) {
+        console.warn(
+          `Texyla: ${what} (${url}) is larger than ${MAX_PACK_BYTES} bytes; ignoring it.`
+        );
+        return null;
+      }
+      try {
+        return JSON.parse(text);
+      } catch {
+        console.warn(`Texyla: ${what} (${url}) is not valid JSON; ignoring it.`);
+        return null;
+      }
+    } catch {
+      console.warn(`Texyla: ${what} could not be loaded (${url}).`);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function validateLanguagePack(value, code) {
+    if (!isObject(value)) {
+      return null;
+    }
+    if (!isSupportedFormat(value.format)) {
+      return null;
+    }
+    if (value.language !== code) {
+      return null;
+    }
+    if (!isObject(value.strings)) {
+      return null;
+    }
+    const translations = { ...english };
+    for (const [key, text] of Object.entries(value.strings)) {
+      const original = english[key];
+      if (original === void 0) {
+        continue;
+      }
+      if (typeof text !== "string" || text.length > MAX_STRING_LENGTH) {
+        continue;
+      }
+      if (!placeholdersAreSubset(text, original)) {
+        continue;
+      }
+      translations[key] = text;
+    }
+    return {
+      language: code,
+      name: validatePackName(value.name),
+      translations
+    };
+  }
+  function validatePackName(value) {
+    if (typeof value !== "string") {
+      return null;
+    }
+    const name = value.trim();
+    return name !== "" && name.length <= MAX_NAME_LENGTH ? name : null;
+  }
+  function validateLanguageIndex(value) {
+    if (!isObject(value) || !isSupportedFormat(value.format)) {
+      return null;
+    }
+    if (!Array.isArray(value.languages)) {
+      return null;
+    }
+    const languages = [...BAKED_LANGUAGES];
+    for (const entry of value.languages) {
+      const code = typeof entry === "string" ? normalizeLanguageCode(entry) : null;
+      if (code !== null && !languages.includes(code)) {
+        languages.push(code);
+      }
+    }
+    return languages;
+  }
+  function isSupportedFormat(value) {
+    return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= SUPPORTED_PACK_FORMAT;
+  }
+  function placeholdersAreSubset(text, original) {
+    const allowed = new Set(placeholdersOf(original));
+    return placeholdersOf(text).every((name) => allowed.has(name));
+  }
+  function placeholdersOf(text) {
+    return [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? "");
   }
   function localizeMessage(language, code, fallback, params = {}) {
     const dictionary = getTranslations(language);
@@ -1807,6 +2091,24 @@
     });
     return unresolved ? fallback : text;
   }
+  function isObject(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+
+  // Texyla/Js/button-registry.ts
+  var cachedMap = null;
+  function getToolbarMap(override) {
+    if (override !== void 0 && override !== null) {
+      return validateToolbarMap(override);
+    }
+    if (cachedMap === null) {
+      cachedMap = validateToolbarMap(toolbar_default);
+    }
+    return cachedMap;
+  }
+  function getButtons(override) {
+    return getToolbarMap(override).buttons;
+  }
   function isButtonAvailable(button, allowedSyntax, enabledOnly = true) {
     if (enabledOnly && !button.enabled) return false;
     if (button.syntax !== void 0) {
@@ -1823,7 +2125,7 @@
     );
   }
   function validateToolbarMap(value) {
-    if (!isObject(value)) {
+    if (!isObject2(value)) {
       throw new Error("Texyla: toolbar.json mus\xED b\xFDt objekt.");
     }
     const buttons = validateButtons(value.buttons);
@@ -1839,7 +2141,7 @@
     const seen = /* @__PURE__ */ new Set();
     for (let i = 0; i < value.length; i++) {
       const item = value[i];
-      if (!isObject(item)) {
+      if (!isObject2(item)) {
         throw new Error(`Texyla: toolbar.json: buttons[${i}] mus\xED b\xFDt objekt.`);
       }
       if (typeof item.id !== "string" || item.id === "") {
@@ -1879,13 +2181,64 @@
       validateSyntaxRule(item.syntaxAny, `buttons[${i}].syntaxAny`);
       if (item.type === "dialog") {
         validateDialog(item.dialog, i);
+        validateDialogTemplate(item, i);
       }
       if (item.insert !== void 0) {
         validateInsert(item.insert, i);
       }
+      validateButtonShape(item, i);
       result.push(item);
     }
     return result;
+  }
+  function validateButtonShape(item, index) {
+    const insert = isObject2(item.insert) ? item.insert : void 0;
+    if (item.type === "wrap") {
+      if (insert === void 0 || typeof insert.before !== "string" || typeof insert.after !== "string") {
+        throw new Error(
+          `Texyla: toolbar.json: buttons[${index}] (${String(item.id)}) mus\xED m\xEDt insert.before a insert.after.`
+        );
+      }
+    }
+    if (item.type === "insert") {
+      if (insert === void 0 || typeof insert.before !== "string") {
+        throw new Error(
+          `Texyla: toolbar.json: buttons[${index}] (${String(item.id)}) mus\xED m\xEDt insert.before.`
+        );
+      }
+    }
+    if (item.type === "dialog") {
+      const builtInCode = ["table", "image", "span"].includes(
+        item.id
+      );
+      if (!builtInCode && (insert === void 0 || typeof insert.template !== "string" || insert.template.trim() === "")) {
+        throw new Error(
+          `Texyla: toolbar.json: buttons[${index}] (${String(item.id)}) mus\xED m\xEDt nepr\xE1zdnou insert.template.`
+        );
+      }
+    }
+  }
+  function validateDialogTemplate(item, index) {
+    if (["table", "image", "span"].includes(item.id)) {
+      return;
+    }
+    const insert = isObject2(item.insert) ? item.insert : void 0;
+    const template = insert?.template;
+    if (typeof template !== "string") {
+      return;
+    }
+    const dialog = isObject2(item.dialog) ? item.dialog : void 0;
+    const fields = Array.isArray(dialog?.fields) ? dialog.fields : [];
+    const names = new Set(
+      fields.filter(isObject2).map((field) => field.name).filter((name) => typeof name === "string")
+    );
+    for (const match of template.matchAll(/\{([a-zA-Z0-9_-]+)\}/g)) {
+      if (!names.has(match[1])) {
+        throw new Error(
+          `Texyla: toolbar.json: buttons[${index}] (${String(item.id)}) m\xE1 v insert.template nezn\xE1m\xFD placeholder {${match[1]}}.`
+        );
+      }
+    }
   }
   function validateSyntaxRule(value, path) {
     if (value === void 0) return;
@@ -1905,7 +2258,7 @@
     const result = [];
     for (let i = 0; i < value.length; i++) {
       const item = value[i];
-      if (!isObject(item)) {
+      if (!isObject2(item)) {
         throw new Error(`Texyla: toolbar.json: layout[${i}] mus\xED b\xFDt objekt.`);
       }
       switch (item.type) {
@@ -1963,7 +2316,7 @@
     }
   }
   function validateDialog(value, index) {
-    if (!isObject(value)) {
+    if (!isObject2(value)) {
       throw new Error(`Texyla: toolbar.json: buttons[${index}].dialog mus\xED b\xFDt objekt.`);
     }
     if (typeof value.id !== "string" || value.id === "") {
@@ -1973,20 +2326,53 @@
       throw new Error(`Texyla: toolbar.json: buttons[${index}].dialog.fields mus\xED b\xFDt nepr\xE1zdn\xE9 pole.`);
     }
     const types = ["text", "url", "textarea", "number", "select", "checkbox"];
+    const seenNames = /* @__PURE__ */ new Set();
     for (const field of value.fields) {
-      if (!isObject(field) || typeof field.name !== "string") {
+      if (!isObject2(field) || typeof field.name !== "string" || field.name === "") {
         throw new Error(`Texyla: toolbar.json: buttons[${index}].dialog.fields obsahuje pole bez jm\xE9na.`);
       }
+      if (seenNames.has(field.name)) {
+        throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" je v dialogu dvakr\xE1t.`);
+      }
+      seenNames.add(field.name);
       if (typeof field.type !== "string" || !types.includes(field.type)) {
         throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" m\xE1 neplatn\xFD typ.`);
       }
-      if (field.type === "select" && !Array.isArray(field.options)) {
-        throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" mus\xED m\xEDt options.`);
+      if (field.required !== void 0 && typeof field.required !== "boolean") {
+        throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" m\xE1 neplatnou hodnotu required.`);
+      }
+      if (field.singleWord !== void 0 && typeof field.singleWord !== "boolean") {
+        throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" m\xE1 neplatnou hodnotu singleWord.`);
+      }
+      for (const bound of ["min", "max"]) {
+        if (field[bound] !== void 0 && (typeof field[bound] !== "number" || !Number.isFinite(field[bound]))) {
+          throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" m\xE1 neplatnou hodnotu ${bound}.`);
+        }
+      }
+      if (typeof field.min === "number" && typeof field.max === "number" && field.min > field.max) {
+        throw new Error(`Texyla: toolbar.json: pole dialogu "${field.name}" m\xE1 min v\u011Bt\u0161\xED ne\u017E max.`);
+      }
+      if (field.type === "select" || field.options !== void 0) {
+        validateDialogOptions(field.options, field.name);
+      }
+    }
+  }
+  function validateDialogOptions(value, fieldName) {
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new Error(
+        `Texyla: toolbar.json: pole dialogu "${fieldName}" mus\xED m\xEDt nepr\xE1zdn\xE9 options.`
+      );
+    }
+    for (const option of value) {
+      if (!isObject2(option) || typeof option.value !== "string" || typeof option.labelKey !== "string" || option.labelKey === "") {
+        throw new Error(
+          `Texyla: toolbar.json: pole dialogu "${fieldName}" m\xE1 neplatnou volbu v options (value a labelKey mus\xED b\xFDt \u0159et\u011Bzce).`
+        );
       }
     }
   }
   function validateInsert(value, index) {
-    if (!isObject(value)) {
+    if (!isObject2(value)) {
       throw new Error(`Texyla: toolbar.json: buttons[${index}].insert mus\xED b\xFDt objekt.`);
     }
     for (const key of ["before", "after", "placeholder", "template"]) {
@@ -1996,11 +2382,14 @@
       }
     }
   }
-  function isObject(value) {
+  function isObject2(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
   // Texyla/Js/selection.ts
+  function isTextareaEditable(textarea) {
+    return !textarea.readOnly && !textarea.matches(":disabled");
+  }
   function getSelection(textarea) {
     const start = textarea.selectionStart ?? 0;
     const end = textarea.selectionEnd ?? 0;
@@ -2012,6 +2401,14 @@
     };
   }
   function replaceRange(textarea, start, end, text) {
+    if (!isTextareaEditable(textarea)) {
+      return 0;
+    }
+    const effectiveText = truncateToMaxLength(textarea, start, end, text);
+    if (effectiveText === "" && text !== "" && start === end) {
+      return 0;
+    }
+    const lengthBefore = textarea.value.length;
     textarea.focus();
     textarea.selectionStart = start;
     textarea.selectionEnd = end;
@@ -2022,18 +2419,18 @@
     textarea.addEventListener("input", markInputFired);
     let inserted = false;
     const doc = textarea.ownerDocument;
-    if (text !== "" && typeof doc.execCommand === "function") {
+    if (effectiveText !== "" && typeof doc.execCommand === "function") {
       try {
-        inserted = doc.execCommand("insertText", false, text);
+        inserted = doc.execCommand("insertText", false, effectiveText);
       } catch {
         inserted = false;
       }
     }
     if (!inserted) {
       if (typeof textarea.setRangeText === "function") {
-        textarea.setRangeText(text, start, end, "end");
+        textarea.setRangeText(effectiveText, start, end, "end");
       } else {
-        textarea.value = textarea.value.substring(0, start) + text + textarea.value.substring(end);
+        textarea.value = textarea.value.substring(0, start) + effectiveText + textarea.value.substring(end);
       }
     }
     textarea.removeEventListener("input", markInputFired);
@@ -2044,45 +2441,141 @@
         InputEventCtor !== void 0 ? new InputEventCtor("input", {
           bubbles: true,
           inputType: "insertText",
-          data: text
+          data: effectiveText
         }) : new Event("input", { bubbles: true })
       );
     }
+    return textarea.value.length - (lengthBefore - (end - start));
   }
-  function replaceSelection(textarea, text) {
+  function truncateToMaxLength(textarea, start, end, text) {
+    const maxLength = textarea.maxLength;
+    if (maxLength < 0) {
+      return text;
+    }
+    const room = maxLength - (textarea.value.length - (end - start));
+    if (room >= text.length) {
+      return text;
+    }
+    if (room <= 0) {
+      return "";
+    }
+    let truncated = text.slice(0, room);
+    const lastUnit = truncated.charCodeAt(truncated.length - 1);
+    if (lastUnit >= 55296 && lastUnit <= 56319) {
+      truncated = truncated.slice(0, -1);
+    }
+    return truncated;
+  }
+  function splitEdgeWhitespace(text) {
+    let start = 0;
+    while (start < text.length && /\s/.test(text[start] ?? "")) {
+      start++;
+    }
+    let end = text.length;
+    while (end > start && /\s/.test(text[end - 1] ?? "")) {
+      end--;
+    }
+    if (start === end) {
+      return { leading: "", core: "", trailing: text };
+    }
+    return {
+      leading: text.substring(0, start),
+      core: text.substring(start, end),
+      trailing: text.substring(end)
+    };
+  }
+  function replaceSelectionPreservingEdgeWhitespace(textarea, text) {
+    if (!isTextareaEditable(textarea)) {
+      return;
+    }
     const start = textarea.selectionStart ?? 0;
     const end = textarea.selectionEnd ?? 0;
-    replaceRange(textarea, start, end, text);
-    const newPos = start + text.length;
+    const { leading, trailing } = splitEdgeWhitespace(
+      textarea.value.substring(start, end)
+    );
+    const inserted = leading + text + trailing;
+    const insertedLength = replaceRange(textarea, start, end, inserted);
+    const newPos = Math.min(
+      start + leading.length + text.length,
+      start + insertedLength
+    );
     textarea.selectionStart = newPos;
     textarea.selectionEnd = newPos;
     textarea.focus();
   }
   function wrapSelection(textarea, before, after, placeholder) {
+    if (!isTextareaEditable(textarea)) {
+      return;
+    }
     const start = textarea.selectionStart ?? 0;
     const end = textarea.selectionEnd ?? 0;
-    const selected = textarea.value.substring(start, end);
-    if (selected.length === 0) {
-      const inserted = before + placeholder + after;
-      replaceRange(textarea, start, end, inserted);
-      const placeholderStart = start + before.length;
-      const placeholderEnd = placeholderStart + placeholder.length;
+    const value = textarea.value;
+    const { leading, core, trailing } = splitEdgeWhitespace(
+      value.substring(start, end)
+    );
+    let rangeStart = start;
+    let rangeEnd = end;
+    let prefixBreak = "";
+    let suffixBreak = "";
+    if (after === "") {
+      const coreStart = start + leading.length;
+      const lineStart = value.lastIndexOf("\n", coreStart - 1) + 1;
+      if (value.substring(lineStart, coreStart).trim() !== "") {
+        prefixBreak = "\n";
+        while (rangeStart > lineStart && (value[rangeStart - 1] === " " || value[rangeStart - 1] === "	")) {
+          rangeStart--;
+        }
+        const coreEnd = coreStart + core.length;
+        let next = coreEnd;
+        while (value[next] === " " || value[next] === "	") {
+          next++;
+        }
+        if (next < value.length && value[next] !== "\n") {
+          suffixBreak = "\n";
+          rangeEnd = Math.max(rangeEnd, next);
+        }
+      }
+    }
+    const head = prefixBreak === "" ? leading : prefixBreak;
+    const tail = suffixBreak === "" ? trailing : suffixBreak;
+    if (core.length === 0) {
+      const inserted = head + before + placeholder + after + tail;
+      const insertedLength2 = replaceRange(textarea, rangeStart, rangeEnd, inserted);
+      const placeholderStart = Math.min(
+        rangeStart + head.length + before.length,
+        rangeStart + insertedLength2
+      );
+      const placeholderEnd = Math.min(
+        placeholderStart + placeholder.length,
+        rangeStart + insertedLength2
+      );
       textarea.selectionStart = placeholderStart;
       textarea.selectionEnd = placeholderEnd;
       textarea.focus();
       return;
     }
-    const wrapped = before + selected + after;
-    replaceRange(textarea, start, end, wrapped);
-    textarea.selectionStart = start + before.length;
-    textarea.selectionEnd = start + before.length + selected.length;
+    const wrapped = head + before + core + after + tail;
+    const insertedLength = replaceRange(textarea, rangeStart, rangeEnd, wrapped);
+    const selectionStart = Math.min(
+      rangeStart + head.length + before.length,
+      rangeStart + insertedLength
+    );
+    textarea.selectionStart = selectionStart;
+    textarea.selectionEnd = Math.min(
+      selectionStart + core.length,
+      rangeStart + insertedLength
+    );
     textarea.focus();
   }
   function insertAtCursor(textarea, text, cursorOffset) {
+    if (!isTextareaEditable(textarea)) {
+      return;
+    }
     const start = textarea.selectionStart ?? 0;
     const end = textarea.selectionEnd ?? 0;
-    replaceRange(textarea, start, end, text);
-    const newPos = cursorOffset !== void 0 ? start + cursorOffset : start + text.length;
+    const insertedLength = replaceRange(textarea, start, end, text);
+    const offset = Math.min(cursorOffset ?? insertedLength, insertedLength);
+    const newPos = start + offset;
     textarea.selectionStart = newPos;
     textarea.selectionEnd = newPos;
     textarea.focus();
@@ -2192,6 +2685,9 @@
   // Texyla/Js/actions.ts
   function executeAction(context) {
     const { textarea, button } = context;
+    if (!isTextareaEditable(textarea)) {
+      return;
+    }
     switch (button.type) {
       case "wrap":
         executeWrap(textarea, button);
@@ -2242,6 +2738,9 @@
       return;
     }
     const selection = getSelection(textarea);
+    const block = isBlockDialog(button);
+    const wrapsSelection = dialogWrapsSelection(button);
+    const initialSelection = wrapsSelection && !block ? { ...selection, text: splitEdgeWhitespace(selection.text).core } : selection;
     let values;
     try {
       values = await dialogs.open({
@@ -2250,10 +2749,11 @@
         labels: {
           submit: translations["dialog.submit"] ?? "Insert",
           cancel: translations["dialog.cancel"] ?? "Cancel",
-          required: translations["dialog.required"] ?? "Fill in the required fields."
+          required: translations["dialog.required"] ?? "Fill in the required fields.",
+          singleWord: translations["dialog.singleWord"] ?? "The simple link takes a single word only; for multi-word text use the wiki or Markdown link."
         },
         translate: (key) => translations[key] ?? null,
-        initial: initialDialogValues(button, selection)
+        initial: initialDialogValues(button, initialSelection)
       });
     } catch (err) {
       onError(
@@ -2273,11 +2773,10 @@
       );
       return;
     }
-    const replacesSelection = dialogWrapsSelection(button);
-    if (isBlockDialog(button)) {
-      insertBlock(textarea, insertion, replacesSelection);
-    } else if (replacesSelection) {
-      replaceSelection(textarea, insertion);
+    if (block) {
+      insertBlock(textarea, insertion, wrapsSelection);
+    } else if (wrapsSelection || button.id === "image") {
+      replaceSelectionPreservingEdgeWhitespace(textarea, insertion);
     } else {
       insertAtCursor(textarea, insertion);
     }
@@ -2288,11 +2787,11 @@
     const value = textarea.value;
     const before = value.slice(0, start);
     const after = value.slice(end);
-    const prefix = before === "" || before.endsWith("\n") ? "" : "\n\n";
-    const suffix = after === "" || after.startsWith("\n") ? "" : "\n";
-    const inserted = prefix + text + suffix;
-    replaceRange(textarea, start, end, inserted);
-    const caret = start + inserted.length;
+    const prefix = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const consumed = after.startsWith("\n\n") ? 2 : after.startsWith("\n") ? 1 : 0;
+    const inserted = prefix + text + "\n\n";
+    const insertedLength = replaceRange(textarea, start, end + consumed, inserted);
+    const caret = start + insertedLength;
     textarea.selectionStart = caret;
     textarea.selectionEnd = caret;
     textarea.focus();
@@ -2363,11 +2862,42 @@
     system.className = "texyla-toolbar__system";
     toolbar.appendChild(system);
     container.appendChild(toolbar);
+    const actionButtons = Array.from(
+      toolbar.querySelectorAll(
+        "[data-button-id], [data-submenu]"
+      )
+    );
+    const syncEditableState = () => {
+      const editable = isTextareaEditable(textarea);
+      for (const button of actionButtons) {
+        button.disabled = !editable;
+      }
+      if (!editable) {
+        registry.closeAll();
+      }
+    };
+    syncEditableState();
+    const observer = typeof MutationObserver === "function" ? new MutationObserver(syncEditableState) : null;
+    if (observer !== null) {
+      observer.observe(textarea, {
+        attributes: true,
+        attributeFilter: ["readonly", "disabled"]
+      });
+      for (let ancestor = textarea.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+        if (ancestor.tagName === "FIELDSET") {
+          observer.observe(ancestor, {
+            attributes: true,
+            attributeFilter: ["disabled"]
+          });
+        }
+      }
+    }
     return {
       element: toolbar,
       system,
       closeMenus: () => {
         registry.closeAll();
+        observer?.disconnect();
       }
     };
   }
@@ -2484,6 +3014,9 @@
       }
     };
     const open = (focusFirst) => {
+      if (trigger.disabled) {
+        return;
+      }
       clearCloseTimer();
       registry.closeAll(close);
       if (!panel.hidden) {
@@ -2709,8 +3242,8 @@
       return this.current !== null;
     }
     /**
-     * Otevře dialog a vrátí vyplněné hodnoty, nebo null při zrušení.
-     * Otevřený dialog se vždy nejdřív zavře.
+     * Opens a dialog and returns the filled-in values, or null on cancellation.
+     * An already open dialog is always closed first.
      */
     open(request) {
       this.close();
@@ -2721,12 +3254,12 @@
         built.focus();
       });
     }
-    /** Zavře otevřený dialog bez výsledku. */
+    /** Closes the open dialog without a result. */
     close() {
       this.current?.finish(null);
     }
     /**
-     * Otevře dialog s připraveným obsahem a jediným tlačítkem pro zavření.
+     * Opens a dialog with prepared content and a single close button.
      */
     openContent(request) {
       this.close();
@@ -2761,10 +3294,12 @@
         overlay.appendChild(dialog);
         let detachKeys = () => {
         };
+        let finished = false;
         const finish = () => {
-          if (!overlay.isConnected) {
+          if (finished) {
             return;
           }
+          finished = true;
           detachKeys();
           overlay.remove();
           if (this.current?.element === overlay) {
@@ -2833,10 +3368,12 @@
       overlay.appendChild(dialog);
       let detachKeys = () => {
       };
+      let finished = false;
       const finish = (result) => {
-        if (!overlay.isConnected) {
+        if (finished) {
           return;
         }
+        finished = true;
         detachKeys();
         overlay.remove();
         if (this.current?.element === overlay) {
@@ -2850,11 +3387,11 @@
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const values = this.collect(request.fields, controls);
-        const missing = this.validate(request.fields, controls);
-        if (missing) {
-          error.textContent = request.labels.required;
+        const invalid = this.validate(request.fields, controls, request.labels);
+        if (invalid) {
+          error.textContent = invalid.message;
           error.hidden = false;
-          missing.focus();
+          invalid.control.focus();
           return;
         }
         finish(values);
@@ -2877,10 +3414,10 @@
       };
     }
     /**
-     * Klávesy modálního dialogu: Escape zavírá a Tab cyklí jen uvnitř
-     * dialogu (focus trap), jak slibuje aria-modal. Posluchač je na
-     * dokumentu, aby fungoval i když fokus mezitím uteče ven.
-     * Vrací funkci pro odpojení posluchače při zavření.
+     * Modal dialog keys: Escape closes and Tab cycles only inside the
+     * dialog (focus trap), as aria-modal promises. The listener is on the
+     * document so that it works even if focus escapes outside meanwhile.
+     * Returns a function to detach the listener on close.
      */
     attachDialogKeys(dialog, escape) {
       const onKeydown = (event) => {
@@ -2917,7 +3454,7 @@
     }
     buildField(field, request, controls) {
       const wrapper = document.createElement("div");
-      wrapper.className = "texyla-dialog__field";
+      wrapper.className = field.type === "checkbox" ? "texyla-dialog__field texyla-dialog__field--checkbox" : "texyla-dialog__field";
       const controlId = `texyla-dialog-field-${dialogCounter}-${field.name}`;
       const labelText = request.translate(`dialog.${field.name}`) ?? request.translate(`dialog.field.${field.name}`) ?? field.name;
       const label = document.createElement("label");
@@ -3003,14 +3540,16 @@
         }
         if (field.type === "checkbox") {
           values[field.name] = control.checked ? "1" : "";
+        } else if (field.singleWord === true) {
+          values[field.name] = control.value.trim();
         } else {
           values[field.name] = control.value;
         }
       }
       return values;
     }
-    /** Vrátí první neplatný ovládací prvek, nebo null. */
-    validate(fields, controls) {
+    /** Returns the first invalid control with its error message, or null. */
+    validate(fields, controls, labels) {
       for (const field of fields) {
         const control = controls.get(field.name);
         if (control === void 0) {
@@ -3019,13 +3558,17 @@
         control.removeAttribute("aria-invalid");
         if (field.required === true && field.type !== "checkbox" && control.value.trim() === "") {
           control.setAttribute("aria-invalid", "true");
-          return control;
+          return { control, message: labels.required };
+        }
+        if (field.singleWord === true && /\s/.test(control.value.trim())) {
+          control.setAttribute("aria-invalid", "true");
+          return { control, message: labels.singleWord };
         }
         if (field.type === "number" && control.value.trim() !== "") {
           const value = Number(control.value);
           if (Number.isNaN(value) || field.min !== void 0 && value < field.min || field.max !== void 0 && value > field.max) {
             control.setAttribute("aria-invalid", "true");
-            return control;
+            return { control, message: labels.required };
           }
         }
       }
@@ -3165,8 +3708,8 @@
       this.updateButton();
     }
     /**
-     * Zobrazí stav načítání. Tlačítko zůstává aktivní, aby se uživatel
-     * mohl kdykoli vrátit do editoru, i když endpoint neodpovídá.
+     * Shows the loading state. The button stays active so the user
+     * can return to the editor at any time, even if the endpoint does not respond.
      */
     setLoading() {
       this.clear();
@@ -3175,13 +3718,13 @@
       this.updateButton();
     }
     /**
-     * Vykreslí HTML náhledu.
+     * Renders the preview HTML.
      *
-     * HTML vrátil PHP endpoint podle konfigurace, kterou klient poslal;
-     * klient ji může pozměnit, takže endpoint není bezpečnostní filtr
-     * a vykreslení přes innerHTML není bezpečnostní hranice. Jde o náhled
-     * vlastního textu (self-XSS); za bezpečné zobrazení jiným uživatelům
-     * odpovídá hostitelská aplikace.
+     * The HTML was returned by the PHP endpoint according to the configuration the client sent;
+     * the client can modify it, so the endpoint is not a security filter
+     * and rendering via innerHTML is not a security boundary. This is a preview
+     * of one's own text (self-XSS); the host application is responsible for
+     * safe display to other users.
      */
     render(html) {
       this.clear();
@@ -3197,7 +3740,7 @@
       this.busy = false;
       this.updateButton();
     }
-    /** Rozbalovací zobrazení zdrojového HTML náhledu. */
+    /** Expandable view of the preview source HTML. */
     sourceDetails(html) {
       const details = document.createElement("details");
       details.className = "texyla-preview-source-details";
@@ -3211,7 +3754,7 @@
       details.appendChild(pre);
       return details;
     }
-    /** Zobrazí chybu náhledu. Obsah textarea zůstává nedotčen. */
+    /** Shows a preview error. The textarea content remains untouched. */
     setError(title, message) {
       this.clear();
       const error = document.createElement("div");
@@ -3226,12 +3769,12 @@
       this.busy = false;
       this.updateButton();
     }
-    /** Zruší stav načítání bez změny obsahu panelu (návrat do editoru). */
+    /** Cancels the loading state without changing the panel content (return to the editor). */
     cancelLoading() {
       this.busy = false;
       this.updateButton();
     }
-    /** Odstraní obsah panelu. */
+    /** Removes the panel content. */
     clear() {
       this.panel.replaceChildren();
     }
@@ -3248,101 +3791,42 @@
     }
   };
 
-  // Texyla/Js/theme.ts
-  var DEFAULT_THEME = "classic";
-  var DEFAULT_ASSETS_BASE = "texyla";
-  var THEME_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/i;
-  function normalizeThemeName(theme) {
-    if (theme === null || !THEME_NAME_PATTERN.test(theme)) {
-      return DEFAULT_THEME;
-    }
-    return theme;
-  }
-  function normalizeAssetsBase(base) {
-    const value = (base ?? "").trim();
-    if (value === "") {
-      return DEFAULT_ASSETS_BASE;
-    }
-    return value.replace(/\/+$/, "");
-  }
-  function themeStylesheetHref(assetsBase, theme, version = null) {
-    return withVersion(`${assetsBase}/themes/${theme}/theme.css`, version);
-  }
-  function iconUrl(assetsBase, theme, icon, version = null) {
-    return withVersion(`${assetsBase}/themes/${theme}/${icon}`, version);
-  }
-  function assetUrl(assetsBase, path, version = null) {
-    return withVersion(
-      `${assetsBase}/${path.replace(/^\/+/, "")}`,
-      version
-    );
-  }
-  function withVersion(url, version) {
-    if (version === null || version === "") {
-      return url;
-    }
-    return `${url}?v=${encodeURIComponent(version)}`;
-  }
-  function wrapperClassName(theme) {
-    return `texyla-wrap texyla-theme-${theme}`;
-  }
-  function ensureThemeStylesheet(assetsBase, theme, version = null) {
-    const href = themeStylesheetHref(assetsBase, theme, version);
-    const target = absoluteUrl(href);
-    const links = Array.from(
-      document.querySelectorAll('link[rel="stylesheet"]')
-    );
-    for (const link2 of links) {
-      if (absoluteUrl(link2.getAttribute("href") ?? "") === target) {
-        return;
-      }
-    }
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    link.dataset.texylaTheme = theme;
-    const head = document.head ?? document.documentElement;
-    head.appendChild(link);
-  }
-  function absoluteUrl(href) {
-    try {
-      return new URL(href, document.baseURI).href;
-    } catch {
-      return href;
-    }
-  }
-
   // Texyla/Js/instance.ts
   var SERVER_CAP_DOCS = {
     cs: "https://github.com/krteczek/Texyla/blob/HEAD/Texyla/doc/cs/security.md#serverov%C3%BD-strop",
-    en: "https://github.com/krteczek/Texyla/blob/HEAD/Texyla/doc/en/security.md#server-ceiling-optional"
+    en: "https://github.com/krteczek/Texyla/blob/HEAD/Texyla/doc/en/security.md#server-ceiling"
   };
   function messageParams(message) {
     return message.syntax === void 0 ? { ...message.params } : { syntax: message.syntax, ...message.params };
   }
   var Instance = class {
-    constructor(textarea, config, options, onDestroyed) {
+    constructor(textarea, config, options, onDestroyed, onInitFailed) {
       this.errors = [];
+      /**
+       * Counter of language requests. Every new request (and destroy) bumps
+       * it, so a pack that arrives late for a superseded request is dropped.
+       */
+      this.languageRequestCounter = 0;
       this.abortController = null;
       this.requestCounter = 0;
-      /** Vytvořený wrapper (obsahuje toolbar, textarea a náhled). */
+      /** The created wrapper (contains the toolbar, textarea and preview). */
       this.wrapper = null;
-      /** Vytvořený toolbar. */
+      /** The created toolbar. */
       this.toolbar = null;
-      /** Vytvořený náhled. */
+      /** The created preview. */
       this.preview = null;
-      /** Správce dialogů této instance. */
+      /** This instance's dialog manager. */
       this.dialogs = null;
-      /** Zavření otevřených menu toolbaru (při destroy). */
+      /** Closing of the open toolbar menus (on destroy). */
       this.closeMenus = null;
-      /** Tlačítko chyb a jeho odznak. */
+      /** The errors button and its badge. */
       this.errorsButton = null;
       this.errorsBadge = null;
-      /** Přidal Texyla textaree marker data-texyla? (kvůli úklidu) */
+      /** Did Texyla add the data-texyla marker to the textarea? (for cleanup) */
       this.addedTexylaMarker = false;
-      /** Je náhled zobrazený? Textarea je kvůli němu skrytá. */
+      /** Is the preview shown? The textarea is hidden because of it. */
       this.previewVisible = false;
-      /** Počítadlo bajtů pod textareou (jen když je nastavený maxBytes). */
+      /** Byte counter under the textarea (only when maxBytes is set). */
       this.byteCounter = null;
       this.onTextareaInput = () => {
         this.updateByteCounter();
@@ -3352,13 +3836,21 @@
       this.options = options;
       this.lifecycle = new Lifecycle();
       this.onDestroyed = onDestroyed;
+      this.onInitFailed = onInitFailed;
       this.endpoint = textarea.getAttribute("data-endpoint");
       this.theme = normalizeThemeName(textarea.getAttribute("data-theme"));
       this.assetsBase = normalizeAssetsBase(
         textarea.getAttribute("data-assets-base")
       );
       this.assetsVersion = textarea.getAttribute("data-assets-version");
-      this.language = resolveLanguage(textarea.getAttribute("data-lang"));
+      this.initialLanguage = resolveLanguage(textarea.getAttribute("data-lang"));
+      this.language = isLanguageReady(this.initialLanguage) ? this.initialLanguage : DEFAULT_LANGUAGE;
+      const languageList = parseLanguageList(
+        textarea.getAttribute("data-lang-list")
+      );
+      this.hasLanguageListAttribute = languageList !== null;
+      this.languageList = languageList ?? [...BAKED_LANGUAGES];
+      this.includeInLanguageList(this.initialLanguage);
       this.languageSwitch = textarea.hasAttribute("data-lang-switch");
       this.maxBytes = parseMaxBytes(
         textarea.getAttribute("data-texyla-max-bytes")
@@ -3374,9 +3866,11 @@
             warning.message,
             "warning",
             "config",
-            warning.syntax
+            warning.syntax,
+            warning.params
           );
         }
+        getToolbarMap(this.config.toolbar);
         if (!this.hasEndpoint()) {
           this.addError(
             "MISSING_ENDPOINT",
@@ -3385,6 +3879,32 @@
             "instance"
           );
         }
+      } catch (err) {
+        this.cleanupAfterFailedInit();
+        this.lifecycle.transitionTo("failed");
+        throw err;
+      }
+      this.loadLanguageIndexInBackground();
+      if (isLanguageReady(this.initialLanguage)) {
+        this.language = this.initialLanguage;
+        this.finishInit();
+        return;
+      }
+      const requestId = ++this.languageRequestCounter;
+      const requested = this.initialLanguage;
+      void loadLanguagePack(requested, this.assetsBase, this.assetsVersion).then(
+        (pack) => {
+          if (requestId !== this.languageRequestCounter || !this.lifecycle.is("initializing")) {
+            return;
+          }
+          this.language = pack === null ? DEFAULT_LANGUAGE : requested;
+          this.finishInitInBackground();
+        }
+      );
+    }
+    /** Builds the DOM and marks the instance ready (synchronous init). */
+    finishInit() {
+      try {
         this.buildDom();
         this.lifecycle.transitionTo("ready");
       } catch (err) {
@@ -3393,10 +3913,50 @@
         throw err;
       }
     }
+    /**
+     * The same after an asynchronous language load. There is no caller left
+     * to throw to, so a build failure is logged and the instance fails.
+     */
+    finishInitInBackground() {
+      try {
+        this.finishInit();
+      } catch (err) {
+        console.error("Texyla: initialization failed:", err);
+        this.onInitFailed?.(this, err);
+      }
+    }
+    /**
+     * Without `data-lang-list`, the switch button's list comes from
+     * `lang/index.json`. It is fetched in the background and only updates
+     * the list for the next switch — the DOM is not rebuilt for it.
+     * The host's attribute always wins and no index is fetched then.
+     */
+    loadLanguageIndexInBackground() {
+      if (!this.languageSwitch || this.hasLanguageListAttribute) {
+        return;
+      }
+      void loadLanguageIndex(this.assetsBase, this.assetsVersion).then(
+        (languages) => {
+          if (languages === null || this.lifecycle.is("destroying") || this.lifecycle.is("destroyed")) {
+            return;
+          }
+          this.languageList = languages;
+          this.includeInLanguageList(this.language);
+          this.includeInLanguageList(this.initialLanguage);
+        }
+      );
+    }
+    /** Appends a language to the switch list when it is not there yet. */
+    includeInLanguageList(code) {
+      if (!this.languageList.includes(code)) {
+        this.languageList.push(code);
+      }
+    }
     destroy() {
       if (this.lifecycle.is("destroyed") || this.lifecycle.is("destroying")) {
         return;
       }
+      this.languageRequestCounter++;
       this.lifecycle.transitionTo("destroying");
       let cleanupError = void 0;
       try {
@@ -3501,8 +4061,8 @@
       }
     }
     /**
-     * CSS témat cílí na `textarea[data-texyla]`. PHP atribut posílá,
-     * ale instance ho musí mít i při ruční inicializaci.
+     * Theme CSS targets `textarea[data-texyla]`. PHP sends the attribute,
+     * but the instance must have it even with manual initialization.
      */
     ensureTexylaMarker() {
       if (this.textarea.hasAttribute("data-texyla")) {
@@ -3511,7 +4071,7 @@
       this.textarea.setAttribute("data-texyla", "1");
       this.addedTexylaMarker = true;
     }
-    // ── Veřejné API instance ──────────────────────────────────────
+    // ── Public instance API ───────────────────────────────────────
     getValue() {
       return this.textarea.value;
     }
@@ -3523,9 +4083,9 @@
       this.textarea.focus();
     }
     /**
-     * Vytvoří nový náhled. Nemění, zda je náhled zobrazený – to dělá
-     * tlačítko náhledu. Programová změna obsahu se tak neprojeví
-     * přepnutím režimu.
+     * Creates a new preview. It does not change whether the preview is shown –
+     * that is what the preview button does. A programmatic content change thus
+     * does not manifest as a mode switch.
      */
     refreshPreview() {
       this.loadPreview();
@@ -3537,21 +4097,77 @@
       return this.language;
     }
     /**
-     * Přepne jazyk rozhraní. Neznámý jazyk se ignoruje. Toolbar, dialogy
-     * a náhled se sestaví znovu, obsah textarey zůstává beze změny.
+     * Switches the interface language. An invalid code is ignored. A baked
+     * or already loaded language rebuilds the toolbar, dialogs and preview
+     * at once; an external one is fetched first and the rebuild happens
+     * when its pack arrives — a superseded request's late answer is
+     * dropped, and a failed load keeps the current language. The textarea
+     * content remains unchanged. `getLanguage()` reports the language the
+     * editor actually speaks, so it changes only with the rebuild.
      */
     setLanguage(language) {
-      const requested = language.trim().toLowerCase();
-      if (!getAvailableLanguages().includes(requested)) {
+      const requested = normalizeLanguageCode(language);
+      if (requested === null) {
         return;
       }
-      if (requested === this.language) {
+      if (this.lifecycle.is("destroying") || this.lifecycle.is("destroyed") || this.lifecycle.is("failed")) {
         return;
       }
-      this.language = requested;
-      if (!this.lifecycle.is("ready")) {
+      const requestId = ++this.languageRequestCounter;
+      if (this.lifecycle.is("created")) {
+        this.initialLanguage = requested;
+        this.language = isLanguageReady(requested) ? requested : DEFAULT_LANGUAGE;
+        this.includeInLanguageList(requested);
         return;
       }
+      if (isLanguageReady(requested)) {
+        if (this.lifecycle.is("ready") && requested === this.language) {
+          return;
+        }
+        this.language = requested;
+        this.includeInLanguageList(requested);
+        if (this.lifecycle.is("initializing")) {
+          try {
+            this.finishInit();
+          } catch (err) {
+            this.onInitFailed?.(this, err);
+            throw err;
+          }
+        } else if (this.lifecycle.is("ready")) {
+          this.rebuildDom();
+        }
+        return;
+      }
+      const initializing = this.lifecycle.is("initializing");
+      void loadLanguagePack(requested, this.assetsBase, this.assetsVersion).then(
+        (pack) => {
+          if (requestId !== this.languageRequestCounter) {
+            return;
+          }
+          if (initializing) {
+            if (!this.lifecycle.is("initializing")) {
+              return;
+            }
+            this.language = pack === null ? DEFAULT_LANGUAGE : requested;
+            this.includeInLanguageList(this.language);
+            this.finishInitInBackground();
+            return;
+          }
+          if (pack === null || !this.lifecycle.is("ready")) {
+            return;
+          }
+          this.language = requested;
+          this.includeInLanguageList(requested);
+          try {
+            this.rebuildDom();
+          } catch (err) {
+            console.error("Texyla: switching the language failed:", err);
+          }
+        }
+      );
+    }
+    /** Rebuilds the DOM in the current language, dropping the preview. */
+    rebuildDom() {
       this.abortController?.abort();
       this.abortController = null;
       this.requestCounter++;
@@ -3564,13 +4180,13 @@
         throw err;
       }
     }
-    /** Další jazyk v pořadí (pro tlačítko přepnutí). */
+    /** The next language in this instance's list (for the switch button). */
     nextLanguage() {
-      const languages = getAvailableLanguages();
+      const languages = this.languageList;
       const index = languages.indexOf(this.language);
       return languages[(index + 1) % languages.length] ?? this.language;
     }
-    // ── Náhled ────────────────────────────────────────────────────
+    // ── Preview ───────────────────────────────────────────────────
     togglePreview() {
       const preview = this.preview;
       if (preview === null) {
@@ -3702,7 +4318,7 @@
         preview.setError(strings.errorTitle, strings.unknownError);
       });
     }
-    /** Odpovídá požadavek stále aktuální instanci a stavu? */
+    /** Does the request still match the current instance and state? */
     isCurrentRequest(requestId) {
       return requestId === this.requestCounter && !this.lifecycle.is("destroying") && !this.lifecycle.is("destroyed");
     }
@@ -3710,9 +4326,9 @@
       return this.endpoint !== null && this.endpoint !== "";
     }
     /**
-     * Přepočítá počítadlo bajtů podle skutečné UTF-8 délky textu
-     * (české písmeno 2 B, CJK 3 B, emoji 4 B) a ukáže zbývající místo.
-     * Jen zobrazuje a varuje – psaní ani náhled neblokuje.
+     * Recalculates the byte counter from the text's actual UTF-8 length
+     * (a Czech letter 2 B, CJK 3 B, emoji 4 B) and shows the remaining space.
+     * It only displays and warns – it blocks neither typing nor the preview.
      */
     updateByteCounter() {
       const counter = this.byteCounter;
@@ -3742,7 +4358,7 @@
         source: translations["preview.source"] ?? "Source HTML"
       };
     }
-    // ── Stavové prvky toolbaru ────────────────────────────────────
+    // ── Toolbar status elements ───────────────────────────────────
     buildSystemButtons(system, dialogs) {
       const translations = getTranslations(this.language);
       const errors = document.createElement("button");
@@ -3752,21 +4368,19 @@
       errors.setAttribute("aria-label", errors.title);
       errors.dataset.action = "errors";
       errors.hidden = true;
-      if (this.theme === "classic") {
-        const warningIcon = document.createElement("img");
-        warningIcon.src = iconUrl(
-          this.assetsBase,
-          this.theme,
-          "icons-svg/Error.svg",
-          this.assetsVersion
-        );
-        warningIcon.alt = "";
-        warningIcon.className = "texyla-toolbar__icon";
-        warningIcon.addEventListener("error", () => {
-          errors.dataset.noIcon = "1";
-        });
-        errors.appendChild(warningIcon);
-      }
+      const warningIcon = document.createElement("img");
+      warningIcon.src = iconUrl(
+        this.assetsBase,
+        this.theme,
+        "icons-svg/Error.svg",
+        this.assetsVersion
+      );
+      warningIcon.alt = "";
+      warningIcon.className = "texyla-toolbar__icon";
+      warningIcon.addEventListener("error", () => {
+        errors.dataset.noIcon = "1";
+      });
+      errors.appendChild(warningIcon);
       const glyph = document.createElement("span");
       glyph.className = "texyla-toolbar__glyph";
       glyph.setAttribute("aria-hidden", "true");
@@ -3799,24 +4413,22 @@
         const language = document.createElement("button");
         language.type = "button";
         language.className = "texyla-toolbar__btn texyla-toolbar__btn--language";
-        language.title = translations["language.switch"] ?? "Change language";
+        language.title = getLanguageName(this.language) ?? translations["language.switch"] ?? "Change language";
         language.setAttribute("aria-label", language.title);
         language.dataset.action = "language";
-        if (this.theme === "classic") {
-          const flag = document.createElement("img");
-          flag.src = iconUrl(
-            this.assetsBase,
-            this.theme,
-            `flags/${this.language}.svg`,
-            this.assetsVersion
-          );
-          flag.alt = "";
-          flag.className = "texyla-toolbar__icon texyla-toolbar__flag";
-          flag.addEventListener("error", () => {
-            language.dataset.noIcon = "1";
-          });
-          language.appendChild(flag);
-        }
+        const flag = document.createElement("img");
+        flag.src = iconUrl(
+          this.assetsBase,
+          this.theme,
+          `flags/${this.language}.svg`,
+          this.assetsVersion
+        );
+        flag.alt = "";
+        flag.className = "texyla-toolbar__icon texyla-toolbar__flag";
+        flag.addEventListener("error", () => {
+          language.dataset.noIcon = "1";
+        });
+        language.appendChild(flag);
         const code = document.createElement("span");
         code.className = "texyla-toolbar__glyph";
         code.textContent = this.language.toUpperCase();
@@ -3858,7 +4470,7 @@
       const hasServerWarning = this.errors.some(
         (error) => error.code.startsWith("SERVER_")
       );
-      const docsLanguage = this.language === "en" ? "en" : "cs";
+      const docsLanguage = this.language === "cs" ? "cs" : "en";
       void dialogs.openContent({
         title: translations["errors.title"] ?? "Errors and warnings",
         content: buildErrorsContent(
@@ -3906,7 +4518,7 @@
         closeLabel: translations["about.close"] ?? "Close"
       });
     }
-    // ── Chyby a varování ──────────────────────────────────────────
+    // ── Errors and warnings ───────────────────────────────────────
     addError(code, message, severity = "error", source = "instance", syntax, params) {
       const error = {
         code,
@@ -3930,7 +4542,7 @@
       this.errors.push(error);
       this.refreshErrorsButton();
     }
-    /** Chyby s textem přeloženým do jazyka editoru (jen pro zobrazení). */
+    /** Errors with text translated into the editor language (for display only). */
     localizedErrors() {
       return this.errors.map((error) => ({
         ...error,
@@ -4037,6 +4649,71 @@
     return result;
   }
 
+  // Texyla/config/url-schemes.json
+  var url_schemes_default = {
+    link: [
+      "http",
+      "https",
+      "ftp",
+      "ftps",
+      "mailto",
+      "tel",
+      "sms",
+      "geo"
+    ],
+    image: [
+      "http",
+      "https"
+    ]
+  };
+
+  // Texyla/Js/url-schemes.ts
+  var cached2 = null;
+  function getUrlSchemes() {
+    if (cached2 !== null) {
+      return cached2;
+    }
+    if (typeof url_schemes_default !== "object" || url_schemes_default === null || Array.isArray(url_schemes_default)) {
+      throw new Error("Texyla: url-schemes.json mus\xED b\xFDt objekt.");
+    }
+    const result = {};
+    for (const kind of ["link", "image"]) {
+      const schemes = url_schemes_default[kind];
+      if (!Array.isArray(schemes)) {
+        throw new Error(
+          `Texyla: url-schemes.json.${kind} mus\xED b\xFDt seznam \u0159et\u011Bzc\u016F.`
+        );
+      }
+      const list = [];
+      for (let i = 0; i < schemes.length; i++) {
+        const scheme = schemes[i];
+        if (typeof scheme !== "string" || scheme.length === 0) {
+          throw new Error(
+            `Texyla: url-schemes.json.${kind}[${i}] mus\xED b\xFDt \u0159et\u011Bzec.`
+          );
+        }
+        list.push(scheme);
+      }
+      result[kind] = list;
+    }
+    cached2 = result;
+    return result;
+  }
+  function validateUrlSchemeList(value, kind) {
+    if (!Array.isArray(value)) {
+      return null;
+    }
+    const registry = getUrlSchemes()[kind];
+    const schemes = /* @__PURE__ */ new Set();
+    for (const scheme of value) {
+      if (typeof scheme !== "string" || !registry.includes(scheme)) {
+        return null;
+      }
+      schemes.add(scheme);
+    }
+    return registry.filter((scheme) => schemes.has(scheme));
+  }
+
   // Texyla/Js/config.ts
   function readConfigFromTextarea(textarea) {
     const raw = textarea.getAttribute("data-texyla-config");
@@ -4052,7 +4729,7 @@
         `Texyla: neplatn\xFD JSON v data-texyla-config: ${message}`
       );
     }
-    if (!isObject2(parsed)) {
+    if (!isObject3(parsed)) {
       throw new Error("Texyla: ko\u0159en data-texyla-config mus\xED b\xFDt objekt.");
     }
     assertRequiredKeys(
@@ -4134,15 +4811,10 @@
     const result = [];
     for (let i = 0; i < value.length; i++) {
       const item = value[i];
-      if (!isObject2(item)) {
+      if (!isObject3(item)) {
         throw new Error(`Texyla: warnings[${i}] mus\xED b\xFDt objekt.`);
       }
-      assertRequiredKeys(
-        item,
-        ["code", "message", "syntax"],
-        `warnings[${i}]`
-      );
-      if (item.code !== "unknown-syntax") {
+      if (item.code !== "unknown-syntax" && item.code !== "unsupported-url-policy") {
         throw new Error(
           `Texyla: warnings[${i}].code m\xE1 neplatnou hodnotu.`
         );
@@ -4152,21 +4824,45 @@
           `Texyla: warnings[${i}].message mus\xED b\xFDt nepr\xE1zdn\xFD \u0159et\u011Bzec.`
         );
       }
-      if (typeof item.syntax !== "string" || item.syntax.length === 0) {
-        throw new Error(
-          `Texyla: warnings[${i}].syntax mus\xED b\xFDt nepr\xE1zdn\xFD \u0159et\u011Bzec.`
+      if (item.code === "unknown-syntax") {
+        assertRequiredKeys(
+          item,
+          ["code", "message", "syntax"],
+          `warnings[${i}]`
         );
+        if (typeof item.syntax !== "string" || item.syntax.length === 0) {
+          throw new Error(
+            `Texyla: warnings[${i}].syntax mus\xED b\xFDt nepr\xE1zdn\xFD \u0159et\u011Bzec.`
+          );
+        }
+        result.push({
+          code: item.code,
+          message: item.message,
+          syntax: item.syntax
+        });
+      } else {
+        assertRequiredKeys(
+          item,
+          ["code", "message", "option", "params"],
+          `warnings[${i}]`
+        );
+        if (item.option !== "linkSchemes" && item.option !== "imageSchemes") {
+          throw new Error(
+            `Texyla: warnings[${i}].option m\xE1 neplatnou hodnotu.`
+          );
+        }
+        result.push({
+          code: item.code,
+          message: item.message,
+          option: item.option,
+          params: { option: item.option }
+        });
       }
-      result.push({
-        code: item.code,
-        message: item.message,
-        syntax: item.syntax
-      });
     }
     return result;
   }
   function parseConfig(value) {
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error("Texyla: config mus\xED b\xFDt objekt.");
     }
     assertRequiredKeys(
@@ -4240,7 +4936,7 @@
     const map = parseMapObject(value, "config.locales");
     const result = {};
     for (const [locale, definition] of Object.entries(map)) {
-      if (locale.length === 0 || !isObject2(definition)) {
+      if (locale.length === 0 || !isObject3(definition)) {
         throw new Error(
           "Texyla: config.locales mus\xED mapovat n\xE1zvy locale na objekty."
         );
@@ -4266,24 +4962,35 @@
     return result;
   }
   function parseUrlPolicy(value) {
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error("Texyla: urlPolicy mus\xED b\xFDt objekt.");
     }
-    assertRequiredKeys(value, ["linkPattern", "imagePattern"], "urlPolicy");
+    assertRequiredKeys(value, ["linkSchemes", "imageSchemes"], "urlPolicy");
     return {
-      linkPattern: parseNullableString(
-        value.linkPattern,
-        "urlPolicy.linkPattern"
+      linkSchemes: parseUrlSchemeList(
+        value.linkSchemes,
+        "urlPolicy.linkSchemes",
+        "link"
       ),
-      imagePattern: parseNullableString(
-        value.imagePattern,
-        "urlPolicy.imagePattern"
+      imageSchemes: parseUrlSchemeList(
+        value.imageSchemes,
+        "urlPolicy.imageSchemes",
+        "image"
       )
     };
   }
+  function parseUrlSchemeList(value, path, kind) {
+    const schemes = validateUrlSchemeList(value, kind);
+    if (schemes === null) {
+      throw new Error(
+        `Texyla: ${path} mus\xED b\xFDt seznam sch\xE9mat z registru url-schemes.`
+      );
+    }
+    return schemes;
+  }
   var TAG_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9-]*$/;
   function parseHtmlOutput(value) {
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error("Texyla: htmlOutput mus\xED b\xFDt objekt.");
     }
     assertRequiredKeys(
@@ -4317,9 +5024,9 @@
         value.preserveSpaces,
         "htmlOutput.preserveSpaces"
       ),
-      // Horní mez je vlastní ochrana Texyly inspirovaná MaxIndent
-      // Texy (není to horní mez Texy): ochrana endpointu před alokací
-      // obřího řetězce tabulátorů z klientské hodnoty.
+      // The upper bound is Texyla's own safeguard inspired by Texy's MaxIndent
+      // (it is not Texy's upper bound): it protects the endpoint from allocating
+      // a huge string of tabs from a client-supplied value.
       baseIndent: parseIntegerInRange(value.baseIndent, "htmlOutput.baseIndent", 0, 100),
       lineWrap: parseInteger(value.lineWrap, "htmlOutput.lineWrap"),
       textAlignClasses: parseStringMap(
@@ -4411,7 +5118,7 @@
     if (Array.isArray(value) && value.length === 0) {
       return {};
     }
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error(`Texyla: ${path} mus\xED b\xFDt objekt.`);
     }
     return value;
@@ -4450,7 +5157,7 @@
     return value;
   }
   function parseHtmlPolicy(value) {
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error("Texyla: htmlPolicy mus\xED b\xFDt objekt.");
     }
     assertRequiredKeys(
@@ -4480,7 +5187,7 @@
     if (Array.isArray(value) && value.length === 0) {
       return {};
     }
-    if (!isObject2(value)) {
+    if (!isObject3(value)) {
       throw new Error(
         "Texyla: htmlPolicy.allowedTags mus\xED b\xFDt boolean nebo objekt."
       );
@@ -4535,7 +5242,7 @@
   function isSafeInteger(value) {
     return typeof value === "number" && Number.isSafeInteger(value);
   }
-  function isObject2(value) {
+  function isObject3(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
@@ -4555,9 +5262,26 @@
         return existing;
       }
       const config = readConfigFromTextarea(textarea);
-      const instance = new Instance(textarea, config, options, (inst) => {
-        this.removeFromRegistry(textarea, inst);
-      });
+      const instance = new Instance(
+        textarea,
+        config,
+        options,
+        (inst) => {
+          this.removeFromRegistry(textarea, inst);
+        },
+        (inst, err) => {
+          this.removeFromRegistry(textarea, inst);
+          const message = err instanceof Error ? err.message : String(err);
+          this.globalErrors.push({
+            code: "INIT_FAILED",
+            message,
+            severity: "error",
+            source: "instance",
+            timestamp: Date.now(),
+            element: textarea
+          });
+        }
+      );
       this.instancesByTextarea.set(textarea, instance);
       this.instances.push(instance);
       try {
@@ -4613,7 +5337,7 @@
       }
       this.instances.length = 0;
     }
-    /** Interní úklid evidence. Volá se z instance.destroy() přes callback. */
+    /** Internal registry cleanup. Called from instance.destroy() via the callback. */
     removeFromRegistry(textarea, instance) {
       const current = this.instancesByTextarea.get(textarea);
       if (current === instance) {
@@ -4624,11 +5348,11 @@
         this.instances.splice(idx, 1);
       }
     }
-    /** Vrátí globální chyby knihovny (např. z initAll). */
+    /** Returns the library's global errors (e.g. from initAll). */
     getGlobalErrors() {
       return Object.freeze([...this.globalErrors]);
     }
-    /** Vymaže globální chyby knihovny. */
+    /** Clears the library's global errors. */
     clearGlobalErrors() {
       this.globalErrors.length = 0;
     }

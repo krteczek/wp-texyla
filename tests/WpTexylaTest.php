@@ -147,7 +147,7 @@ final class WpTexylaTest extends TestCase
                 'headingTop' => 2,
             ],
             'htmlPolicy' => ['allowedTags' => false],
-            'urlPolicy' => ['linkPattern' => '~https?:~A'],
+            'urlPolicy' => ['linkSchemes' => ['https'], 'imageSchemes' => ['https']],
             'htmlOutput' => ['linkNoFollow' => true],
         ];
 
@@ -157,7 +157,7 @@ final class WpTexylaTest extends TestCase
         self::assertSame(['phrase/strong'], $cap['allowedSyntax']);
         self::assertArrayNotHasKey('locales', $cap['config']);
         self::assertSame('cs', $cap['config']['locale']);
-        self::assertArrayNotHasKey('urlPolicy', $cap);
+        self::assertSame(['https'], $cap['urlPolicy']['linkSchemes']);
         self::assertArrayNotHasKey('htmlOutput', $cap);
     }
 

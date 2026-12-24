@@ -199,7 +199,7 @@ final class WpTexyla
 
     private function isAvailable(): bool
     {
-        return function_exists('wp_texy_policy')
+        return function_exists('wp_texy_effective_policy')
             && function_exists('wp_texy_config')
             && defined('WP_TEXY_API_VERSION')
             && WP_TEXY_API_VERSION === 1
@@ -259,8 +259,9 @@ final class WpTexyla
     private function texyFor(WP_Post $post): Texy
     {
         $config = wp_texy_config(['post_id' => $post->ID]);
-        $policy = wp_texy_policy(['post_id' => $post->ID])
-            ->intersect(wp_texy_policy(['author_id' => get_current_user_id()]));
+        // Efektivní politika ukládajícího stejnou cestou jako při uložení,
+        // včetně saver_id v kontextu filtru wp_texy_policy.
+        $policy = wp_texy_effective_policy($post->ID, get_current_user_id());
 
         $texy = new Texy();
 
@@ -397,7 +398,7 @@ final class WpTexyla
      * Dynamický serverový strop z téže efektivní politiky.
      *
      * Druhá pojistka vedle nahrazení klientské konfigurace: strop kryje
-     * allowedSyntax, část config a htmlPolicy.
+     * allowedSyntax, část config, htmlPolicy a schémata URL.
      *
      * @param array<string, mixed> $extracted Výstup Config::extract().
      * @return array<string, mixed>
@@ -426,6 +427,12 @@ final class WpTexyla
 
         if (array_key_exists('htmlPolicy', $extracted)) {
             $cap['htmlPolicy'] = $extracted['htmlPolicy'];
+        }
+
+        // Schémata URL jako seznamy; strop je druhá pojistka vedle
+        // nahrazení klientské konfigurace.
+        if (array_key_exists('urlPolicy', $extracted)) {
+            $cap['urlPolicy'] = $extracted['urlPolicy'];
         }
 
         return $cap;

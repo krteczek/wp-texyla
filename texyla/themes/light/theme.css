@@ -1,15 +1,15 @@
 /**
  * Texyla Light
  *
- * Světlé téma s ikonami Tabler Icons (MIT). Tlačítka bez ikony
- * kreslí znaky z toolbar.json.
+ * Light theme with Tabler Icons (MIT). Buttons without an icon
+ * draw characters from toolbar.json.
  *
- * Všechna pravidla jsou zanořená pod .texyla-theme-light, aby téma
- * neovlivňovalo jiné editory na stejné stránce.
+ * All rules are nested under .texyla-theme-light so the theme
+ * does not affect other editors on the same page.
  */
 
 .texyla-theme-light {
-    /* Šířka editoru – dá se přepsat z aplikace. */
+    /* Editor width – can be overridden by the application. */
     --texyla-editor-width: 100%;
     --texyla-editor-max-width: 48rem;
 
@@ -25,8 +25,8 @@
 }
 
 /*
- * Editor skrývá textarea a toolbar atributem hidden v režimu náhledu.
- * Bez tohoto pravidla by je přebila pravidla níže (display: block/flex).
+ * In preview mode the editor hides the textarea and toolbar via the hidden
+ * attribute. Without this rule the rules below (display: block/flex) would win.
  */
 .texyla-theme-light [hidden] {
     display: none !important;
@@ -68,6 +68,15 @@
     border-color: #c4c4c4;
 }
 
+.texyla-theme-light .texyla-toolbar__btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.texyla-theme-light .texyla-toolbar__btn:disabled:hover {
+    background: #fff;
+}
+
 .texyla-theme-light .texyla-toolbar__separator {
     width: 1px;
     height: 20px;
@@ -75,7 +84,7 @@
     background: #ddd;
 }
 
-/* Tlačítka: výchozí téma nemá ikony, kreslí znaky */
+/* Buttons: the default theme has no icons, it draws characters */
 
 .texyla-theme-light .texyla-toolbar__icon {
     display: block;
@@ -95,7 +104,7 @@
     letter-spacing: -0.5px;
 }
 
-/* Když se ikona tématu nenačte, ať je vidět znak. */
+/* If a theme icon fails to load, let the character show. */
 .texyla-theme-light .texyla-toolbar__btn[data-no-icon] .texyla-toolbar__icon {
     display: none;
 }
@@ -127,7 +136,7 @@
 }
 
 /* =========================================================
-   Náhled
+   Preview
    ========================================================= */
 
 .texyla-theme-light .texyla-byte-counter {
@@ -168,7 +177,7 @@
 }
 
 /* =========================================================
-   Chyby a upozornění
+   Errors and warnings
    ========================================================= */
 
 .texyla-theme-light .texyla-notice,
@@ -195,7 +204,7 @@
 }
 
 /* =========================================================
-   Zdrojový text náhledu
+   Preview source text
    ========================================================= */
 
 .texyla-theme-light .texyla-preview-source-label {
@@ -215,7 +224,7 @@
 }
 
 /* =========================================================
-   Dialogy
+   Dialogs
    ========================================================= */
 
 .texyla-theme-light .texyla-dialog-overlay {
@@ -270,7 +279,18 @@
     outline: 2px solid rgba(204, 0, 0, 0.15);
 }
 
+.texyla-theme-light .texyla-dialog__field--checkbox {
+    display: flex;
+    align-items: center;
+}
+
+.texyla-theme-light .texyla-dialog__field--checkbox .texyla-dialog__label {
+    margin-bottom: 0;
+}
+
 .texyla-theme-light .texyla-dialog__field input[type="checkbox"] {
+    width: auto;
+    flex: none;
     margin: 0 6px 0 0;
 }
 
@@ -312,7 +332,7 @@
 }
 
 /* =========================================================
-   Menu v toolbaru
+   Toolbar menu
    ========================================================= */
 
 .texyla-theme-light .texyla-toolbar__submenu,
@@ -406,7 +426,7 @@
 }
 
 /* =========================================================
-   Stavové prvky (chyby, o aplikaci)
+   Status elements (errors, about)
    ========================================================= */
 
 .texyla-theme-light .texyla-toolbar__system {
@@ -451,7 +471,7 @@
 }
 
 /* =========================================================
-   Obsah dialogů: o aplikaci a seznam chyb
+   Dialog contents: about and error list
    ========================================================= */
 
 .texyla-theme-light .texyla-about__head {
@@ -558,7 +578,7 @@
     margin: 10px 0 0;
 }
 
-/* Vlajka v tlačítku jazyka – jemný rámeček, aby bílá část nezanikla. */
+/* Flag in the language button – a subtle border so the white part does not blend in. */
 .texyla-theme-light .texyla-toolbar__flag {
     width: 16px;
     height: 11px;

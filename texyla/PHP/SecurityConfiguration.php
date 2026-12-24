@@ -26,8 +26,8 @@ final class SecurityConfiguration
             );
         }
 
-        // TEXYLA_MAX_INPUT_LENGTH se od kontraktu V2 nepoužívá; starší
-        // vygenerovaný endpoint ji může dál definovat, ignoruje se.
+        // TEXYLA_MAX_INPUT_LENGTH has not been used since contract V2; an older
+        // generated endpoint may still define it, and it is ignored.
 
         $logErrors = self::constantValue('TEXYLA_LOG_ERRORS');
 
@@ -44,8 +44,8 @@ final class SecurityConfiguration
     }
 
     /**
-     * Přečte jednu konstantu přímo (bez get_defined_constants(), které při
-     * každém volání zkopíruje všechny konstanty PHP a rozšíření).
+     * Reads a single constant directly (without get_defined_constants(),
+     * which copies all PHP and extension constants on every call).
      */
     private static function constantValue(string $name): mixed
     {

@@ -1,9 +1,9 @@
 /**
  * Texyla Modern
  *
- * Moderní téma s ikonami Tabler Icons (MIT); tlačítka bez ikony
- * kreslí znaky z toolbar.json. Respektuje světlý i tmavý
- * režim podle nastavení systému.
+ * Modern theme with Tabler Icons (MIT); buttons without an icon
+ * draw characters from toolbar.json. Respects both light and dark
+ * mode according to the system setting.
  */
 
 .texyla-theme-modern {
@@ -112,6 +112,15 @@
     border-color: var(--texyla-border-strong);
 }
 
+.texyla-theme-modern .texyla-toolbar__btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.texyla-theme-modern .texyla-toolbar__btn:disabled:hover {
+    background: var(--texyla-bg);
+}
+
 .texyla-theme-modern .texyla-toolbar__btn:focus-visible {
     outline: 2px solid var(--texyla-accent);
     outline-offset: 1px;
@@ -122,7 +131,7 @@
     padding: 0 8px;
 }
 
-/* Ikony Tabler Icons; znaky jako záloha */
+/* Tabler Icons; characters as fallback */
 
 .texyla-theme-modern .texyla-toolbar__icon {
     display: block;
@@ -148,7 +157,16 @@
     letter-spacing: -0.5px;
 }
 
-/* Oddělovač skupin */
+/* If a theme icon fails to load, let the character show. */
+.texyla-theme-modern .texyla-toolbar__btn[data-no-icon] .texyla-toolbar__icon {
+    display: none;
+}
+
+.texyla-theme-modern .texyla-toolbar__btn[data-no-icon] .texyla-toolbar__glyph {
+    display: inline-block;
+}
+
+/* Group separator */
 
 .texyla-theme-modern .texyla-toolbar__separator {
     width: 1px;
@@ -186,7 +204,7 @@
 }
 
 /* =========================================================
-   Náhled
+   Preview
    ========================================================= */
 
 .texyla-theme-modern .texyla-byte-counter {
@@ -252,7 +270,7 @@
     font-style: italic;
 }
 
-/* Zdrojové HTML náhledu */
+/* Preview source HTML */
 
 .texyla-theme-modern .texyla-preview-source-details {
     margin-top: 10px;
@@ -281,7 +299,7 @@
 }
 
 /* =========================================================
-   Chyby a upozornění
+   Errors and warnings
    ========================================================= */
 
 .texyla-theme-modern .texyla-error {
@@ -316,7 +334,7 @@
 }
 
 /* =========================================================
-   Skrytí prvků
+   Hiding elements
    ========================================================= */
 
 .texyla-theme-modern [hidden] {
@@ -324,7 +342,7 @@
 }
 
 /* =========================================================
-   Dialogy
+   Dialogs
    ========================================================= */
 
 .texyla-theme-modern .texyla-dialog-overlay {
@@ -388,7 +406,18 @@
     box-shadow: 0 0 0 3px var(--texyla-danger-bg);
 }
 
+.texyla-theme-modern .texyla-dialog__field--checkbox {
+    display: flex;
+    align-items: center;
+}
+
+.texyla-theme-modern .texyla-dialog__field--checkbox .texyla-dialog__label {
+    margin-bottom: 0;
+}
+
 .texyla-theme-modern .texyla-dialog__field input[type="checkbox"] {
+    width: auto;
+    flex: none;
     margin: 0 6px 0 0;
     accent-color: var(--texyla-accent);
 }
@@ -431,7 +460,7 @@
 }
 
 /* =========================================================
-   Menu v toolbaru
+   Toolbar menu
    ========================================================= */
 
 .texyla-theme-modern .texyla-toolbar__submenu,
@@ -526,7 +555,7 @@
 }
 
 /* =========================================================
-   Stavové prvky (chyby, o aplikaci)
+   Status elements (errors, about)
    ========================================================= */
 
 .texyla-theme-modern .texyla-toolbar__system {
@@ -572,7 +601,7 @@
 }
 
 /* =========================================================
-   Obsah dialogů: o aplikaci a seznam chyb
+   Dialog contents: about and error list
    ========================================================= */
 
 .texyla-theme-modern .texyla-about__head {
@@ -682,7 +711,7 @@
     margin: 10px 0 0;
 }
 
-/* Vlajka v tlačítku jazyka – jemný rámeček, aby bílá část nezanikla. */
+/* Flag in the language button – a subtle border so the white part does not blend in. */
 .texyla-theme-modern .texyla-toolbar__flag {
     width: 16px;
     height: 11px;

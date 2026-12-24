@@ -214,3 +214,9 @@ function wp_texy_policy(array $context = []): \WpTexy\Policy
         ? WpTexylaStubs::$policies['post']
         : WpTexylaStubs::$policies['author'];
 }
+
+function wp_texy_effective_policy(int $post_id, int $saver_id): \WpTexy\Policy
+{
+    return WpTexylaStubs::$policies['post']
+        ->intersect(WpTexylaStubs::$policies['author']);
+}

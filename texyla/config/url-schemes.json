@@ -1,0 +1,16 @@
+{
+    "link": [
+        "http",
+        "https",
+        "ftp",
+        "ftps",
+        "mailto",
+        "tel",
+        "sms",
+        "geo"
+    ],
+    "image": [
+        "http",
+        "https"
+    ]
+}

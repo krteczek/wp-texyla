@@ -55,6 +55,18 @@
             "allowedTags": false,
             "allowedClasses": false,
             "allowedStyles": false
+        },
+        "urlPolicy": {
+            "linkSchemes": [
+                "http",
+                "https",
+                "ftp",
+                "mailto"
+            ],
+            "imageSchemes": [
+                "http",
+                "https"
+            ]
         }
     }
 }

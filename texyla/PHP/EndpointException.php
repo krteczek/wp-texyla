@@ -7,8 +7,9 @@ namespace Texyla;
 final class EndpointException extends \RuntimeException
 {
     /**
-     * @param array<string, int|string> $params Proměnné části zprávy pro překlad na klientovi;
-     *     položka `reason` rozlišuje varianty téhož kódu
+     * @param array<string, int|string> $params Variable parts of the message for
+     *     client-side translation; the `reason` item distinguishes variants
+     *     of the same code
      */
     public function __construct(
         public readonly string $errorCode,

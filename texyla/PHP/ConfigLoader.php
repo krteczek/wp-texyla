@@ -7,35 +7,43 @@ namespace Texyla;
 use Texy\Texy;
 
 /**
- * Načítání konfiguračních souborů: registr platných syntaxí, serverový strop, mapa emotikonů a Content-Type endpointu.
+ * Loading configuration files: the registry of valid syntaxes, the server
+ * cap, the emoticon map and the endpoint Content-Type.
  *
- * Interní třída. Veřejné rozhraní je fasáda {@see Config}.
+ * Internal class. The public interface is the {@see Config} facade.
  *
  * @internal
  */
 final class ConfigLoader
 {
     /**
-     * Cache pro loadValidSyntaxKeys().
+     * Cache for loadValidSyntaxKeys().
      *
      * @var list<string>|null
      */
     private static ?array $validSyntaxKeysCache = null;
 
     /**
-     * Cache načtených konfigurací zabezpečení podle cesty.
+     * Cache for loadUrlSchemes().
+     *
+     * @var array{link: list<string>, image: list<string>}|null
+     */
+    private static ?array $urlSchemesCache = null;
+
+    /**
+     * Cache of loaded security configurations, keyed by path.
      *
      * @var array<string, array<string, mixed>>
      */
     private static array $serverConfigCache = [];
 
     /**
-     * Název konfiguračního souboru, který se hledá v adresáři aplikace.
+     * Name of the configuration file looked up in the application directory.
      */
     private const SECURITY_FILE = 'texyla-security.json';
 
     /**
-     * Cache načtených map emotikonů podle cesty.
+     * Cache of loaded emoticon maps, keyed by path.
      *
      * @var array<string, array<string, string>>
      */
@@ -44,21 +52,21 @@ final class ConfigLoader
     private const EMOTICONS_FILE = 'texyla-emoticons.json';
 
     /**
-     * Cache pro loadEndpointContentType().
+     * Cache for loadEndpointContentType().
      *
      * @var array{request: string, response: string}|null
      */
     private static ?array $endpointContentTypeCache = null;
 
     /**
-     * Načte registr platných syntaxí Texy 4.
+     * Loads the registry of valid Texy 4 syntaxes.
      *
-     * Zdroj: Texyla/config/valid-syntax-keys.json — jediný zdroj pravdy
-     * pro PHP i JS/TS. Obsahuje všechny nativní syntaxe Texy 4.
+     * Source: Texyla/config/valid-syntax-keys.json — the single source of
+     * truth for PHP and JS/TS. It contains all native Texy 4 syntaxes.
      *
      * @return list<string>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadValidSyntaxKeys(): array
     {
@@ -76,7 +84,7 @@ final class ConfigLoader
         }
 
         try {
-            // Bez asociativního dekódování: "{}" a "[]" se nesmí slít.
+            // Without associative decoding: "{}" and "[]" must not merge.
             $data = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new \RuntimeException(
@@ -108,22 +116,94 @@ final class ConfigLoader
     }
 
     /**
-     * Načte serverový strop.
+     * Loads the registry of URL schemes a client scheme list may name.
      *
-     * Pořadí hledání:
-     *  1. `$configDir/texyla-security.json` (adresář mimo balíček),
-     *  2. `TEXYLA_CONFIG_DIR/texyla-security.json`, je-li konstanta definovaná,
-     *  3. `Texyla/config/texyla-security.json` (soubor dodávaný s knihovnou).
+     * Source: Texyla/config/url-schemes.json — the single source of truth
+     * for PHP and JS/TS, and the absolute ceiling: a scheme outside the
+     * registry never passes, whatever the server cap or the client says.
      *
-     * Když soubor v adresáři aplikace neexistuje, použije se dodávaný.
-     * Když existuje, ale je neplatný, vyhodí se výjimka: politika se
-     * nikdy nesmí tiše změnit na jinou, než jakou aplikace napsala.
+     * @return array{link: list<string>, image: list<string>}
      *
-     * @param string|null $configDir Adresář s konfigurací aplikace.
+     * @throws \RuntimeException on a loading error or invalid structure
+     */
+    public static function loadUrlSchemes(): array
+    {
+        if (self::$urlSchemesCache !== null) {
+            return self::$urlSchemesCache;
+        }
+
+        $path = __DIR__ . '/../config/url-schemes.json';
+        $raw = @file_get_contents($path);
+
+        if ($raw === false) {
+            throw new \RuntimeException(
+                sprintf('Nelze načíst registr schémat URL: %s', $path),
+            );
+        }
+
+        try {
+            $data = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new \RuntimeException(
+                sprintf('Neplatný JSON v registru schémat URL: %s', $e->getMessage()),
+                0,
+                $e,
+            );
+        }
+
+        if (!$data instanceof \stdClass) {
+            throw new \RuntimeException('Registr schémat URL musí být objekt.');
+        }
+
+        $result = [];
+
+        foreach (['link', 'image'] as $kind) {
+            $schemes = $data->$kind ?? null;
+
+            if (!is_array($schemes) || !array_is_list($schemes)) {
+                throw new \RuntimeException(
+                    sprintf('Registr schémat URL: "%s" musí být seznam řetězců.', $kind),
+                );
+            }
+
+            $list = [];
+
+            foreach ($schemes as $scheme) {
+                if (!is_string($scheme) || $scheme === '') {
+                    throw new \RuntimeException(
+                        sprintf('Registr schémat URL: "%s" musí být seznam řetězců.', $kind),
+                    );
+                }
+
+                $list[] = $scheme;
+            }
+
+            $result[$kind] = $list;
+        }
+
+        self::$urlSchemesCache = $result;
+
+        return $result;
+    }
+
+    /**
+     * Loads the server cap.
+     *
+     * Search order:
+     *  1. `$configDir/texyla-security.json` (a directory outside the package),
+     *  2. `TEXYLA_CONFIG_DIR/texyla-security.json`, if the constant is defined,
+     *  3. `Texyla/config/texyla-security.json` (the file shipped with the library).
+     *
+     * If the file does not exist in the application directory, the shipped
+     * one is used. If it exists but is invalid, an exception is thrown: the
+     * policy must never silently change into something other than what the
+     * application wrote.
+     *
+     * @param string|null $configDir The application's configuration directory.
      *
      * @return array<string, mixed>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadServerConfig(?string $configDir = null): array
     {
@@ -139,26 +219,27 @@ final class ConfigLoader
     }
 
     /**
-     * Načte mapu emotikonů sdílenou endpointem a hostitelskou aplikací.
+     * Loads the emoticon map shared by the endpoint and the host application.
      *
-     * Pořadí hledání je stejné jako u serverového stropu:
+     * The search order is the same as for the server cap:
      *  1. `$configDir/texyla-emoticons.json`,
-     *  2. `TEXYLA_CONFIG_DIR/texyla-emoticons.json`, je-li konstanta definovaná,
-     *  3. `Texyla/config/texyla-emoticons.json` (nativní mapa Texy).
+     *  2. `TEXYLA_CONFIG_DIR/texyla-emoticons.json`, if the constant is defined,
+     *  3. `Texyla/config/texyla-emoticons.json` (Texy's native map).
      *
-     * Soubor je holá mapa zkratka → náhrada. Když v adresáři aplikace
-     * neexistuje, použije se dodávaný. Když existuje, ale je neplatný
-     * (špatný JSON, seznam místo objektu, neřetězcová hodnota nebo
-     * kanonický číselný klíč, který by PHP změnilo na int a Texy by
-     * při renderu spadla), vyhodí se výjimka: mapa se nikdy nesmí tiše
-     * změnit na jinou, než jakou aplikace napsala. Prázdná mapa `{}`
-     * je legitimní a znamená žádné emotikony.
+     * The file is a bare shortcut → replacement map. If it does not exist
+     * in the application directory, the shipped one is used. If it exists
+     * but is invalid (bad JSON, a list instead of an object, a non-string
+     * value, or a canonical numeric key that PHP would turn into an int
+     * and Texy would crash on when rendering), an exception is thrown: the
+     * map must never silently change into something other than what the
+     * application wrote. An empty map `{}` is legitimate and means no
+     * emoticons.
      *
-     * @param string|null $configDir Adresář s konfigurací aplikace.
+     * @param string|null $configDir The application's configuration directory.
      *
      * @return array<string, string>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadEmoticons(?string $configDir = null): array
     {
@@ -174,11 +255,11 @@ final class ConfigLoader
     }
 
     /**
-     * Načte Content-Type hlavičky pro endpoint.
+     * Loads the Content-Type headers for the endpoint.
      *
      * @return array{request: string, response: string}
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     public static function loadEndpointContentType(): array
     {
@@ -242,9 +323,9 @@ final class ConfigLoader
     }
 
     /**
-     * Zjistí, zda existuje konfigurace v adresáři aplikace.
+     * Determines whether a configuration exists in the application directory.
      *
-     * @throws \RuntimeException při neplatné hodnotě TEXYLA_CONFIG_DIR
+     * @throws \RuntimeException on an invalid TEXYLA_CONFIG_DIR value
      */
     private static function resolveExternalPath(
         ?string $configDir,
@@ -276,11 +357,11 @@ final class ConfigLoader
     }
 
     /**
-     * Načte a zvaliduje jeden konfigurační soubor.
+     * Loads and validates a single configuration file.
      *
      * @return array<string, mixed>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     private static function readServerConfig(string $path): array
     {
@@ -297,8 +378,8 @@ final class ConfigLoader
         }
 
         try {
-            // Bez asociativního dekódování: "[]" se nesmí slít s "{}".
-            // Prázdné pole by jinak tiše znamenalo "žádný strop".
+            // Without associative decoding: "[]" must not merge with "{}".
+            // An empty array would otherwise silently mean "no cap".
             $decoded = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new \RuntimeException(
@@ -320,7 +401,7 @@ final class ConfigLoader
 
         $data = get_object_vars($decoded);
 
-        // Prázdný objekt znamená "žádný strop".
+        // An empty object means "no cap".
         if ($data === []) {
             self::$serverConfigCache[$path] = [];
 
@@ -356,9 +437,9 @@ final class ConfigLoader
             );
         }
 
-        // Kořen je objekt z definice; vnořené hodnoty si identitu
-        // objekt/seznam zachovávají pro strukturální validaci.
-        // "serverConfig": {} znamená žádný strop.
+        // The root is an object by definition; nested values keep their
+        // object/list identity for structural validation.
+        // "serverConfig": {} means no cap.
         /** @var array<string, mixed> $converted */
         $converted = self::objectToArray(get_object_vars($serverConfig));
         self::$serverConfigCache[$path] = $converted;
@@ -367,11 +448,11 @@ final class ConfigLoader
     }
 
     /**
-     * Načte a zvaliduje jeden soubor s mapou emotikonů.
+     * Loads and validates a single emoticon map file.
      *
      * @return array<string, string>
      *
-     * @throws \RuntimeException při chybě načtení nebo neplatné struktuře
+     * @throws \RuntimeException on a loading error or invalid structure
      */
     private static function readEmoticons(string $path): array
     {
@@ -388,9 +469,9 @@ final class ConfigLoader
         }
 
         try {
-            // Bez asociativního dekódování: "[]" se nesmí slít s "{}".
-            // Prázdné pole není mapa; prázdný objekt znamená žádné
-            // emotikony.
+            // Without associative decoding: "[]" must not merge with "{}".
+            // An empty array is not a map; an empty object means no
+            // emoticons.
             $decoded = json_decode($raw, false, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new \RuntimeException(
@@ -413,10 +494,10 @@ final class ConfigLoader
         $result = [];
 
         foreach (get_object_vars($decoded) as $key => $value) {
-            // get_object_vars() kanonický číselný klíč ("0", "123",
-            // "-123") převede na int stejně jako PHP pole; Texy by
-            // s int klíčem při renderu spadla, proto je neplatný.
-            // Klíče jako "08", "-0" nebo "+1" zůstávají řetězce.
+            // get_object_vars() converts a canonical numeric key ("0",
+            // "123", "-123") to int, just like a PHP array; Texy would
+            // crash when rendering with an int key, so it is invalid.
+            // Keys like "08", "-0" or "+1" remain strings.
             if (is_int($key) || $key === '') {
                 throw new \RuntimeException(
                     sprintf(
@@ -446,15 +527,15 @@ final class ConfigLoader
     }
 
     /**
-     * Převede dekódovaný JSON objekt na pole (rekurzivně).
+     * Converts a decoded JSON object to an array (recursively).
      *
-     * Objekt, jehož klíče by v PHP poli vytvořily seznam (prázdný
-     * objekt `{}` nebo číselné klíče `"0"`, `"1"`, …), se záměrně
-     * nepřevádí a zůstává stdClass: jinak by se z něj stal seznam
-     * a strukturální validace by ho přijala tam, kde JavaScript
-     * objekt odmítá (např. `allowedClasses: {"0": "notice"}`).
-     * Místa čekající mapu si stdClass převedou sama, místa čekající
-     * seznam ho odmítnou stejně jako JavaScript.
+     * An object whose keys would form a list in a PHP array (an empty
+     * object `{}` or numeric keys `"0"`, `"1"`, …) is deliberately not
+     * converted and remains a stdClass: otherwise it would become a list
+     * and structural validation would accept it where JavaScript rejects
+     * an object (e.g. `allowedClasses: {"0": "notice"}`). Places expecting
+     * a map convert the stdClass themselves; places expecting a list
+     * reject it, just like JavaScript.
      */
     public static function objectToArray(mixed $value): mixed
     {

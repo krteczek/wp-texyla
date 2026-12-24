@@ -2,9 +2,9 @@
 /**
  * Texyla Classic
  *
- * Vizuální návrat k původní Texyle od Jana Marka.
- * Zachovává současnou HTML strukturu a CSS selektory.
- * Rozměry a vzhled se ve fázi 3 doladí podle původní předlohy.
+ * A visual return to the original Texyla by Jan Marek.
+ * Keeps the current HTML structure and CSS selectors.
+ * Dimensions and appearance will be fine-tuned in phase 3 to match the original.
  */
 
 .texyla-theme-classic {
@@ -25,12 +25,12 @@
     --texyla-warn-text: #660;
     --texyla-warn-border: #cc0;
 
-    /* Rozměry editoru */
+    /* Editor dimensions */
     --texyla-editor-max-width: 48rem;
     --texyla-editor-width: 100%;
     --texyla-editor-height: 12em;
 
-    /* Rozměry toolbaru */
+    /* Toolbar dimensions */
     --texyla-toolbar-height: 24px;
     --texyla-button-size: 24px;
     --texyla-icon-size: 16px;
@@ -73,7 +73,7 @@
     border: none;
 }
 
-/* Tlačítko */
+/* Button */
 
 .texyla-theme-classic .texyla-toolbar__btn {
     display: inline-flex;
@@ -99,22 +99,31 @@
     cursor: pointer;
 }
 
-/* Původní grafiku tlačítka nahradil odstín, aby tlačítka byla
-   vidět i bez hoveru. */
+/* A shade replaced the original button graphics so the buttons are
+   visible even without hover. */
 
 .texyla-theme-classic .texyla-toolbar__btn:hover {
     background: #e9e9e9;
     border-color: var(--texyla-border);
 }
 
-/* Stisknuté tlačítko */
+.texyla-theme-classic .texyla-toolbar__btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.texyla-theme-classic .texyla-toolbar__btn:disabled:hover {
+    background: #f7f7f7;
+}
+
+/* Pressed button */
 
 .texyla-theme-classic .texyla-toolbar__btn:active {
     background: #dcdcdc;
     border-color: var(--texyla-border);
 }
 
-/* Ikona */
+/* Icon */
 
 .texyla-theme-classic .texyla-toolbar__icon {
     display: block;
@@ -134,7 +143,7 @@
     border: 0;
 }
 
-/* Textová záložní varianta */
+/* Text fallback variant */
 
 .texyla-theme-classic .texyla-toolbar__btn--text {
     font-weight: normal;
@@ -145,8 +154,8 @@
     white-space: nowrap;
 }
 
-/* Classic kreslí PNG ikony; znak slouží jen jako záloha,
-   když se ikona nenačte. */
+/* Classic draws PNG icons; the character serves only as a fallback
+   if the icon fails to load. */
 
 .texyla-theme-classic .texyla-toolbar__glyph {
     display: none;
@@ -162,14 +171,14 @@
     line-height: 1;
 }
 
-/* Přístupnost */
+/* Accessibility */
 
 .texyla-theme-classic .texyla-toolbar__btn:focus-visible {
     outline: 1px dotted var(--texyla-focus);
     outline-offset: -2px;
 }
 
-/* Oddělovač skupin */
+/* Group separator */
 
 .texyla-theme-classic .texyla-toolbar__separator {
     display: block;
@@ -191,9 +200,9 @@
    ========================================================= */
 
 /*
- * Editor přidává atribut data-texyla přímo na textarea.
- * Nepoužíváme třídu .texyla, protože ji HTML ani JavaScript
- * v současné implementaci nepřidávají.
+ * The editor adds the data-texyla attribute directly to the textarea.
+ * We do not use the .texyla class, because neither the HTML nor the
+ * JavaScript adds it in the current implementation.
  */
 
 .texyla-theme-classic textarea[data-texyla] {
@@ -223,7 +232,7 @@
 }
 
 /* =========================================================
-   Tlačítko náhledu / editace
+   Preview / edit button
    ========================================================= */
 
 .texyla-theme-classic .texyla-byte-counter {
@@ -271,7 +280,7 @@
 }
 
 /* =========================================================
-   Náhled
+   Preview
    ========================================================= */
 
 .texyla-theme-classic .texyla-preview {
@@ -303,7 +312,7 @@
 }
 
 /* =========================================================
-   Zdrojový text náhledu
+   Preview source text
    ========================================================= */
 
 .texyla-theme-classic .texyla-preview-source-label {
@@ -331,7 +340,7 @@
 }
 
 /* =========================================================
-   Chyby
+   Errors
    ========================================================= */
 
 .texyla-theme-classic .texyla-error {
@@ -353,7 +362,7 @@
 }
 
 /* =========================================================
-   Upozornění na starší konfiguraci
+   Older configuration warning
    ========================================================= */
 
 .texyla-theme-classic .texyla-legacy-notice {
@@ -370,7 +379,7 @@
 }
 
 /* =========================================================
-   Hláška místo toolbaru
+   Message instead of the toolbar
    ========================================================= */
 
 .texyla-theme-classic .texyla-notice {
@@ -393,7 +402,7 @@
 }
 
 /* =========================================================
-   Skrytí prvků
+   Hiding elements
    ========================================================= */
 
 .texyla-theme-classic [hidden] {
@@ -401,7 +410,7 @@
 }
 
 /* =========================================================
-   Menší obrazovky
+   Smaller screens
    ========================================================= */
 
 @media (max-width: 480px) {
@@ -415,7 +424,7 @@
 }
 
 /* =========================================================
-   Dialogy
+   Dialogs
    ========================================================= */
 
 .texyla-theme-classic .texyla-dialog-overlay {
@@ -478,7 +487,18 @@
     border-color: #c00;
 }
 
+.texyla-theme-classic .texyla-dialog__field--checkbox {
+    display: flex;
+    align-items: center;
+}
+
+.texyla-theme-classic .texyla-dialog__field--checkbox .texyla-dialog__label {
+    margin-bottom: 0;
+}
+
 .texyla-theme-classic .texyla-dialog__field input[type="checkbox"] {
+    width: auto;
+    flex: none;
     margin: 0 6px 0 0;
 }
 
@@ -522,7 +542,7 @@
 }
 
 /* =========================================================
-   Menu v toolbaru
+   Toolbar menu
    ========================================================= */
 
 .texyla-theme-classic .texyla-toolbar__submenu,
@@ -531,7 +551,7 @@
     display: inline-flex;
 }
 
-/* Popisek sekce („Vložit“, „Ostatní“). */
+/* Section label ("Insert", "Other"). */
 .texyla-theme-classic .texyla-toolbar__label {
     display: inline-flex;
     align-items: center;
@@ -542,7 +562,7 @@
     white-space: nowrap;
 }
 
-/* Šipka podnabídky: v originále 15px buňka s menu.gif. */
+/* Submenu arrow: in the original, a 15px cell with menu.gif. */
 .texyla-theme-classic .texyla-toolbar__btn--submenu {
     flex: 0 0 15px;
     width: 15px;
@@ -564,7 +584,7 @@
     display: block;
 }
 
-/* Vlajka v tlačítku jazyka – jemný rámeček, aby bílá část nezanikla. */
+/* Flag in the language button – a subtle border so the white part does not blend in. */
 .texyla-theme-classic .texyla-toolbar__flag {
     width: 16px;
     height: 11px;
@@ -634,7 +654,7 @@
 }
 
 /* =========================================================
-   Stavové prvky (chyby, o aplikaci)
+   Status elements (errors, about)
    ========================================================= */
 
 .texyla-theme-classic .texyla-toolbar__system {
@@ -679,7 +699,7 @@
 }
 
 /* =========================================================
-   Obsah dialogů: o aplikaci a seznam chyb
+   Dialog contents: about and error list
    ========================================================= */
 
 .texyla-theme-classic .texyla-about__head {

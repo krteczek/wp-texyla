@@ -7,18 +7,23 @@ namespace Texyla;
 use Texy\Texy;
 
 /**
- * Připravuje HTML atributy pro textarea.
+ * Prepares HTML attributes for the textarea.
  */
 final class Editor
 {
     /**
-     * Vrátí mapu HTML atribut → hodnota.
+     * Returns a map of HTML attribute → value.
      *
-     * Všechny hodnoty jsou escapované pro HTML atributový kontext.
+     * All values are escaped for the HTML attribute context.
      *
-     * @param array<string, mixed>|null $toolbar volitelná mapa z publikovaného toolbar.json
-     * @param int|null $maxBytes velikost databázového pole v bajtech pro počítadlo
-     *     v editoru; null počítadlo nezobrazí
+     * @param array<string, mixed>|null $toolbar optional map from the published
+     *     toolbar.json
+     * @param int|null $maxBytes database field size in bytes for the counter
+     *     in the editor; null hides the counter
+     * @param list<string>|null $languages language codes offered by the
+     *     language switch, in switch order (for example `['cs', 'en', 'de']`);
+     *     null or an empty list omits the attribute and the editor falls back
+     *     to the published `lang/index.json`
      *
      * @return array<string, string>
      */
@@ -32,6 +37,7 @@ final class Editor
         bool $languageSwitch = false,
         ?array $toolbar = null,
         ?int $maxBytes = null,
+        ?array $languages = null,
     ): array {
         $config = Config::extract($texy);
 
@@ -43,20 +49,20 @@ final class Editor
             'data-assets-base' => $this->escapeAttribute($assetsBaseUrl),
         ];
 
-        // Volitelná mapa toolbaru z publikovaného toolbar.json.
+        // Optional toolbar map from the published toolbar.json.
         if ($toolbar !== null) {
             $attributes['data-texyla-toolbar'] = $this->escapeAttribute(
                 $this->encodeToolbar($toolbar),
             );
         }
 
-        // Verze assetů brání prohlížeči použít zastaralé téma z cache.
+        // The asset version prevents the browser from using a stale cached theme.
         if ($assetsVersion !== null && $assetsVersion !== '') {
             $attributes['data-assets-version'] = $this->escapeAttribute($assetsVersion);
         }
 
-        // Jazyk rozhraní editoru. Nesouvisí s typografickým Texy `locale`.
-        // Bez atributu použije JS výchozí jazyk knihovny.
+        // Editor interface language. Unrelated to Texy's typographic `locale`.
+        // Without the attribute, the JS uses the library's default language.
         if ($language !== null && trim($language) !== '') {
             $attributes['data-lang'] = $this->escapeAttribute($this->normalizeLanguage($language));
         }
@@ -65,8 +71,17 @@ final class Editor
             $attributes['data-lang-switch'] = '1';
         }
 
-        // Velikost databázového pole pro počítadlo bajtů v editoru.
-        // Čistě klientská informace, endpoint ji nepotřebuje.
+        // Languages offered by the switch. The host application knows best
+        // which language packs lie on the site, including manually added
+        // ones; without the attribute, the editor reads lang/index.json.
+        if ($languages !== null && $languages !== []) {
+            $attributes['data-lang-list'] = $this->escapeAttribute(
+                implode(',', $this->normalizeLanguages($languages)),
+            );
+        }
+
+        // Database field size for the byte counter in the editor.
+        // Purely client-side information; the endpoint does not need it.
         if ($maxBytes !== null) {
             if ($maxBytes < 1) {
                 throw new \InvalidArgumentException(
@@ -91,6 +106,26 @@ final class Editor
         }
 
         return $normalized;
+    }
+
+    /**
+     * Validates every code like `$language` and removes duplicates,
+     * keeping the order of first occurrences.
+     *
+     * @param list<string> $languages
+     *
+     * @return list<string>
+     */
+    private function normalizeLanguages(array $languages): array
+    {
+        $normalized = [];
+
+        foreach ($languages as $language) {
+            $code = $this->normalizeLanguage($language);
+            $normalized[$code] = $code;
+        }
+
+        return array_values($normalized);
     }
 
     /**

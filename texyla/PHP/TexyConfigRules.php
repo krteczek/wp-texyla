@@ -5,54 +5,49 @@ declare(strict_types=1);
 namespace Texyla;
 
 /**
- * Sdílená pravidla přenosového kontraktu konfigurace (podporované klíče a meze hodnot).
+ * Shared rules of the configuration transfer contract (supported keys and
+ * value limits).
  *
- * Interní třída.
+ * Internal class.
  *
  * @internal
  */
 final class TexyConfigRules
 {
     /**
-     * Meze `hyphenationWordLimit`: Texy z něj skládá kvantifikátor
-     * regulárního výrazu (`{limit,}`). Záporná hodnota by vzor rozbila
-     * a PCRE2 v kvantifikátoru dovoluje jen hodnoty menší než 65536,
-     * takže větší limit by při renderu s dělením slov selhal.
+     * Limits of `hyphenationWordLimit`: Texy builds a regular expression
+     * quantifier from it (`{limit,}`). A negative value would break the
+     * pattern, and PCRE2 only allows values smaller than 65536 in a
+     * quantifier, so a larger limit would fail when rendering with
+     * hyphenation.
      */
     public const MIN_HYPHENATION_WORD_LIMIT = 0;
     public const MAX_HYPHENATION_WORD_LIMIT = 65535;
 
     /**
-     * Největší celé číslo, které přesně reprezentuje i JavaScript
-     * (`Number.MAX_SAFE_INTEGER`). Celočíselná nastavení kontraktu
-     * (např. `lineWrap`) musí být v tomto rozsahu, aby PHP a JS
-     * přijímaly stejnou množinu čísel.
+     * The largest integer that JavaScript also represents exactly
+     * (`Number.MAX_SAFE_INTEGER`). Integer settings in the contract
+     * (e.g. `lineWrap`) must be within this range so that PHP and JS
+     * accept the same set of numbers.
      */
     public const MAX_SAFE_INTEGER = 9007199254740991;
 
     /**
-     * Nejdelší povolený vzor URL politiky (v bajtech). Vzor se spouští
-     * na serveru na každou URL, proto má délkový limit; velikost
-     * ostatních položek omezuje jen strop těla požadavku.
-     */
-    public const MAX_URL_PATTERN_LENGTH = 1024;
-
-    /**
-     * Meze `htmlOutput.baseIndent`: Texy odsazuje přes
-     * `str_repeat("\t", baseIndent)`, takže záporná hodnota by spadla
-     * a neomezená kladná hodnota od klienta by na endpointu znamenala
-     * pokus o alokaci obřího řetězce (vyčerpání paměti). Horní mez
-     * 100 je vlastní ochrana endpointu Texyly inspirovaná interním
-     * MaxIndent Texy – není to horní mez Texy: MaxIndent omezuje jen
-     * další vnořování, ne počáteční hodnotu, a u prázdných bloků se
-     * str_repeat volá bez kontroly. Je to strukturální ochrana ve
-     * stejné kategorii jako délka vzoru URL politiky, ne policy limit.
+     * Limits of `htmlOutput.baseIndent`: Texy indents via
+     * `str_repeat("\t", baseIndent)`, so a negative value would crash and
+     * an unbounded positive value from the client would mean an attempt to
+     * allocate a huge string at the endpoint (memory exhaustion). The
+     * upper limit of 100 is Texyla endpoint's own protection, inspired by
+     * Texy's internal MaxIndent — it is not Texy's upper limit: MaxIndent
+     * only limits further nesting, not the initial value, and for empty
+     * blocks str_repeat is called without a check. It is a structural
+     * protection, not a policy limit.
      */
     public const MIN_BASE_INDENT = 0;
     public const MAX_BASE_INDENT = 100;
 
     /**
-     * Podporované položky bloku "config" v přenosovém kontraktu.
+     * Supported items of the "config" block in the transfer contract.
      *
      * @var list<string>
      */
@@ -71,10 +66,10 @@ final class TexyConfigRules
     ];
 
     /**
-     * Položky bloku "config", které smí vynutit serverový strop.
+     * Items of the "config" block that the server cap may enforce.
      *
-     * Strop se novými položkami kontraktu nerozšiřuje: nové položky jsou
-     * věrnost náhledu, ne bezpečnostní hranice.
+     * The cap does not grow with new contract items: new items are about
+     * preview fidelity, not a security boundary.
      *
      * @var list<string>
      */
@@ -90,8 +85,9 @@ final class TexyConfigRules
     ];
 
     /**
-     * Podporované položky bloku "htmlOutput" v přenosovém kontraktu.
-     * `imageBasePath` tu záměrně chybí – je to cesta na serverovém disku.
+     * Supported items of the "htmlOutput" block in the transfer contract.
+     * `imageBasePath` is deliberately absent here — it is a path on the
+     * server disk.
      *
      * @var list<string>
      */
@@ -117,6 +113,30 @@ final class TexyConfigRules
         'phraseTags',
     ];
 
-    /** Tvar názvu HTML značky (včetně vlastních prvků s pomlčkou). */
+    /** Shape of an HTML tag name (including custom elements with a hyphen). */
     public const TAG_NAME_PATTERN = '/^[a-zA-Z][a-zA-Z0-9-]*$/';
+
+    /**
+     * Generated tags the endpoint accepts in htmlOutput, per field. An
+     * absolute structural ceiling like the url-schemes registry: a
+     * forged client configuration must not turn a phrase into a script,
+     * form or custom element, whatever the policies say. Benign
+     * presentation tags a host plausibly configures are listed; the
+     * rest falls back to the Texy default with a warning.
+     *
+     * @var list<string>
+     */
+    public const PHRASE_TAGS = [
+        'strong', 'em', 'b', 'i', 'ins', 'del', 'sup', 'sub', 'span',
+        'abbr', 'q', 'code', 'kbd', 'samp', 'mark', 'small', 'cite',
+        'dfn', 'var', 's', 'u',
+    ];
+
+    /** @var list<string> */
+    public const FIGURE_TAGS = ['figure', 'div', 'section', 'aside', 'article'];
+
+    /** @var list<string> */
+    public const IMAGE_PARAGRAPH_TAGS = [
+        'div', 'section', 'aside', 'article', 'figure', 'p',
+    ];
 }

@@ -54,6 +54,11 @@ namespace {
         return new Policy('guest', [], false);
     }
 
+    function wp_texy_effective_policy(int $post_id, int $saver_id): Policy
+    {
+        return new Policy('guest', [], false);
+    }
+
     /**
      * @param array<string, mixed> $context
      * @return array<string, mixed>
