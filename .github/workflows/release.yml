@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      WP_VERSION: '7.2'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Check tag matches plugin version
+        run: |
+          set -euo pipefail
+          VERSION=$(php -r '$s=file_get_contents("wp-texyla.php"); preg_match("/Version:\s*([0-9]+\.[0-9]+\.[0-9]+)/", $s, $m); echo $m[1] ?? "";')
+          CONSTANT=$(php -r '$s=file_get_contents("wp-texyla.php"); preg_match("/WP_TEXYLA_VERSION\x27, \x27([^\x27]+)/", $s, $m); echo $m[1] ?? "";')
+          STABLE=$(php -r '$s=file_get_contents("readme.txt"); preg_match("/Stable tag:\s*([0-9]+\.[0-9]+\.[0-9]+)/", $s, $m); echo $m[1] ?? "";')
+          test -n "$VERSION"
+          test "$VERSION" = "$CONSTANT"
+          test "$VERSION" = "$STABLE"
+          test "v$VERSION" = "$GITHUB_REF_NAME"
+
+      - name: Build installable ZIP
+        run: php tools/build-zip.php
+
+      - name: Verify package structure
+        run: php tools/check-package.php build/wp-texyla.zip
+
+      - name: Verify deterministic build
+        run: |
+          set -euo pipefail
+          php tools/build-zip.php
+          FIRST=$(sha256sum build/wp-texyla.zip | awk '{print $1}')
+          sleep 1
+          php tools/build-zip.php
+          SECOND=$(sha256sum build/wp-texyla.zip | awk '{print $1}')
+          test "$FIRST" = "$SECOND"
+
+      - name: Install WP-CLI
+        run: |
+          set -euo pipefail
+          curl -sS -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          chmod +x /usr/local/bin/wp
+
+      - name: Verify clean WordPress installation
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wp
+          wp core download --path=/tmp/wp --version="$WP_VERSION" --allow-root
+          wp config create --path=/tmp/wp --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306 --allow-root
+          wp core install --path=/tmp/wp --url=http://localhost --title="WP Texyla release" --admin_user=admin --admin_password=admin --admin_email=release@example.com --skip-email --allow-root
+          curl -fsSL -o /tmp/wp-texy.zip https://github.com/krteczek/wp-texy/releases/latest/download/wp-texy.zip
+          unzip -q /tmp/wp-texy.zip -d /tmp/wp/wp-content/plugins/
+          unzip -q build/wp-texyla.zip -d /tmp/wp/wp-content/plugins/
+          wp plugin activate wp-texy wp-texyla --path=/tmp/wp --allow-root
+
+          VERSION=$(php -r '$s=file_get_contents("wp-texyla.php"); preg_match("/Version:\s*([0-9]+\.[0-9]+\.[0-9]+)/", $s, $m); echo $m[1] ?? "";')
+          ACTIVE_VERSION=$(wp eval 'echo WP_TEXYLA_VERSION;' --path=/tmp/wp --allow-root)
+          test "$ACTIVE_VERSION" = "$VERSION"
+          wp eval 'echo class_exists("WpTexyla\\WpTexyla") ? "ok" : "missing";' --path=/tmp/wp --allow-root | grep -q ok
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: build/wp-texyla.zip
+          generate_release_notes: true
