@@ -65,10 +65,25 @@ final class WpTexyla
         add_filter('comment_form_field_comment', [$plugin, 'addCommentEditorAttributes']);
         add_action('wp_ajax_wp_texyla_comment_preview', [$plugin, 'commentPreview']);
         add_action('wp_ajax_nopriv_wp_texyla_comment_preview', [$plugin, 'commentPreview']);
+        add_action('wp_ajax_wp_texyla_admin_comment_preview', [$plugin, 'adminCommentPreview']);
     }
 
     public function enqueueEditor(string $hookSuffix): void
     {
+        if ($hookSuffix === 'edit-comments.php') {
+            if ($this->isAdminCommentReplyEligible()) {
+                wp_enqueue_script(
+                    'wp-texyla',
+                    plugins_url('texyla/Js/texyla.js', WP_TEXYLA_FILE),
+                    [],
+                    WP_TEXYLA_VERSION,
+                    true,
+                );
+            }
+
+            return;
+        }
+
         if ($hookSuffix !== 'post.php' && $hookSuffix !== 'post-new.php') {
             return;
         }
@@ -95,6 +110,21 @@ final class WpTexyla
 
     public function addEditorAttributes(string $html): string
     {
+        // Seznam komentářů: odpověď moderátora, příspěvek předem neznáme,
+        // náhled proto běží přes admin variantu bez post_id.
+        if (
+            ($GLOBALS['pagenow'] ?? null) === 'edit-comments.php'
+            && self::isTextarea($html, 'replycontent')
+            && $this->isAdminCommentReplyEligible()
+        ) {
+            return $this->addCommentAttributes(
+                $html,
+                wp_texy_config(),
+                $this->adminCommentPreviewUrl(),
+                'replycontent',
+            );
+        }
+
         $post = $this->currentPost();
 
         if (
@@ -110,7 +140,12 @@ final class WpTexyla
         // stejné atributy včetně guest náhledu a stropu.
         if (self::isTextarea($html, 'replycontent')) {
             return $this->isCommentEligible($post)
-                ? $this->addCommentAttributes($html, $post, 'replycontent')
+                ? $this->addCommentAttributes(
+                    $html,
+                    wp_texy_config(['post_id' => $post->ID]),
+                    $this->commentPreviewUrl($post),
+                    'replycontent',
+                )
                 : $html;
         }
 
@@ -161,16 +196,27 @@ final class WpTexyla
             return $html;
         }
 
-        return $this->addCommentAttributes($html, $post, 'comment');
+        return $this->addCommentAttributes(
+            $html,
+            wp_texy_config(['post_id' => $post->ID]),
+            $this->commentPreviewUrl($post),
+            'comment',
+        );
     }
 
-    private function addCommentAttributes(string $html, WP_Post $post, string $id): string
-    {
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function addCommentAttributes(
+        string $html,
+        array $config,
+        string $previewUrl,
+        string $id,
+    ): string {
         try {
-            $config = wp_texy_config(['post_id' => $post->ID]);
             $attributes = (new Editor())->getAttributes(
                 $this->texyForComment($config),
-                $this->commentPreviewUrl($post),
+                $previewUrl,
                 self::normalizeTheme(apply_filters('wp_texyla_theme', 'classic')),
                 rtrim(plugins_url('texyla/', WP_TEXYLA_FILE), '/'),
                 WP_TEXYLA_VERSION,
@@ -237,6 +283,42 @@ final class WpTexyla
         }
 
         $config = wp_texy_config(['post_id' => $post->ID]);
+        $limit = self::guestSourceLimit($config);
+        $maxRequestSize = $this->maxRequestSize();
+        $raw = $this->readBody($maxRequestSize);
+
+        if (strlen($raw) > $maxRequestSize || self::textTooLong($raw, $limit)) {
+            $this->failPreview(413, 'REQUEST_TOO_LARGE', 'Request body exceeds the allowed size.');
+        }
+
+        $this->runPreview($this->texyForComment($config), $raw, $maxRequestSize);
+    }
+
+    /**
+     * Náhled odpovědi moderátora v seznamu komentářů. Příspěvek se
+     * v tom formuláři určí až kliknutím, takže náhled nemá post_id;
+     * místo něj hlídá přihlášení, capability a nonce. Renderuje se
+     * guest profilem stejně jako finální komentář.
+     */
+    public function adminCommentPreview(): void
+    {
+        if (!$this->isAdminCommentReplyEligible()) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        $nonce = isset($_GET['_wpnonce']) && is_string($_GET['_wpnonce'])
+            ? $_GET['_wpnonce']
+            : '';
+
+        if ($nonce === '' || !wp_verify_nonce($nonce, 'wp_texyla_admin_comment_preview')) {
+            $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
+        }
+
+        if (!$this->withinRateLimit()) {
+            $this->failPreview(429, 'RATE_LIMITED', 'Too many preview requests.');
+        }
+
+        $config = wp_texy_config();
         $limit = self::guestSourceLimit($config);
         $maxRequestSize = $this->maxRequestSize();
         $raw = $this->readBody($maxRequestSize);
@@ -475,6 +557,30 @@ final class WpTexyla
             'post_id' => $post->ID,
             '_wpnonce' => wp_create_nonce('wp_texyla_comment_preview_' . $post->ID),
         ]);
+    }
+
+    private function adminCommentPreviewUrl(): string
+    {
+        return admin_url('admin-ajax.php') . '?' . http_build_query([
+            'action' => 'wp_texyla_admin_comment_preview',
+            '_wpnonce' => wp_create_nonce('wp_texyla_admin_comment_preview'),
+        ]);
+    }
+
+    private function isAdminCommentReplyEligible(): bool
+    {
+        if (!$this->isAvailable() || !function_exists('wp_texy_policy')) {
+            return false;
+        }
+
+        if (!current_user_can('moderate_comments')) {
+            return false;
+        }
+
+        $config = wp_texy_config();
+
+        return ($config['comments'] ?? null) === true
+            && self::guestSourceLimit($config) !== null;
     }
 
     /**
