@@ -79,7 +79,7 @@ final class WpTexyla
             $post === null
             || !$this->isEditorScreen($post)
             || !$this->isAvailable()
-            || !$this->isEligible($post)
+            || (!$this->isEligible($post) && !$this->isCommentEligible($post))
         ) {
             return;
         }
@@ -101,8 +101,20 @@ final class WpTexyla
             $post === null
             || !$this->isEditorScreen($post)
             || !$this->isAvailable()
-            || !$this->isEligible($post)
         ) {
+            return $html;
+        }
+
+        // Admin box komentáře na editační obrazovce: textarea replycontent
+        // píše tentýž Texy zdroj jako frontend komentář, takže dostane
+        // stejné atributy včetně guest náhledu a stropu.
+        if (self::isTextarea($html, 'replycontent')) {
+            return $this->isCommentEligible($post)
+                ? $this->addCommentAttributes($html, $post, 'replycontent')
+                : $html;
+        }
+
+        if (!$this->isEligible($post)) {
             return $html;
         }
 
@@ -149,6 +161,11 @@ final class WpTexyla
             return $html;
         }
 
+        return $this->addCommentAttributes($html, $post, 'comment');
+    }
+
+    private function addCommentAttributes(string $html, WP_Post $post, string $id): string
+    {
         try {
             $config = wp_texy_config(['post_id' => $post->ID]);
             $attributes = (new Editor())->getAttributes(
@@ -168,7 +185,19 @@ final class WpTexyla
             return $html;
         }
 
-        return self::injectAttributes($html, $attributes, 'comment');
+        return self::injectAttributes($html, $attributes, $id);
+    }
+
+    /**
+     * @internal
+     */
+    public static function isTextarea(string $html, string $id): bool
+    {
+        $quoted = '(?:[^>"\']|"[^"]*"|\'[^\']*\')';
+        $pattern = '/<textarea\b' . $quoted . '*?(?<![-\w])id=(["\'])'
+            . preg_quote($id, '/') . '\1' . $quoted . '*>/i';
+
+        return preg_match($pattern, $html) === 1;
     }
 
     /**

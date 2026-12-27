@@ -100,6 +100,29 @@ final class WpTexylaTest extends TestCase
         );
     }
 
+    public function testAdminCommentReplyTextareaIsRecognised(): void
+    {
+        self::assertTrue(WpTexyla::isTextarea(
+            '<textarea name="content" id="replycontent"></textarea>',
+            'replycontent',
+        ));
+        self::assertFalse(WpTexyla::isTextarea(
+            '<textarea name="content" id="content"></textarea>',
+            'replycontent',
+        ));
+        self::assertFalse(WpTexyla::isTextarea(
+            '<textarea data-id="replycontent"></textarea>',
+            'replycontent',
+        ));
+
+        $result = WpTexyla::injectAttributes(
+            '<textarea name="content" id="replycontent"></textarea>',
+            ['data-texyla' => '1'],
+            'replycontent',
+        );
+        self::assertStringContainsString('data-texyla="1"', $result);
+    }
+
     public function testRebuildBodyDiscardsClientConfiguration(): void
     {
         $raw = json_encode([
