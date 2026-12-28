@@ -273,3 +273,17 @@ function set_transient(string $key, mixed $value, int $expiration = 0): bool
 
     return true;
 }
+
+function wp_register_style(string $handle, string|false $src, array $deps = [], string|false|null $ver = false): bool
+{
+    return true;
+}
+
+function wp_enqueue_style(string $handle): void
+{
+}
+
+function wp_add_inline_style(string $handle, string $data): bool
+{
+    return true;
+}

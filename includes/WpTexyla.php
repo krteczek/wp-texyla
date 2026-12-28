@@ -72,13 +72,7 @@ final class WpTexyla
     {
         if ($hookSuffix === 'edit-comments.php') {
             if ($this->isAdminCommentReplyEligible()) {
-                wp_enqueue_script(
-                    'wp-texyla',
-                    plugins_url('texyla/Js/texyla.js', WP_TEXYLA_FILE),
-                    [],
-                    WP_TEXYLA_VERSION,
-                    true,
-                );
+                $this->enqueueAdminEditor();
             }
 
             return;
@@ -99,12 +93,28 @@ final class WpTexyla
             return;
         }
 
+        $this->enqueueAdminEditor();
+    }
+
+    /**
+     * V administraci editor roztáhne na celou šířku boxu; strop
+     * 48rem z tématu Texyly necháváme frontendu komentářů.
+     */
+    private function enqueueAdminEditor(): void
+    {
         wp_enqueue_script(
             'wp-texyla',
             plugins_url('texyla/Js/texyla.js', WP_TEXYLA_FILE),
             [],
             WP_TEXYLA_VERSION,
             true,
+        );
+        wp_register_style('wp-texyla-admin', false, [], WP_TEXYLA_VERSION);
+        wp_enqueue_style('wp-texyla-admin');
+        wp_add_inline_style(
+            'wp-texyla-admin',
+            'body.wp-admin [class*="texyla-theme-"] { --texyla-editor-max-width: none; margin-top: 0; }'
+            . ' #wp-content-editor-tools, #wp-replycontent-editor-tools { display: none; }',
         );
     }
 
