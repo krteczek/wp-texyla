@@ -298,6 +298,22 @@ final class WpTexylaTest extends TestCase
         self::assertSame($html, $plugin->addCommentEditorAttributes($html));
     }
 
+    public function testAdminReplyEditorWorksWithClosedComments(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+        WpTexylaStubs::$commentsOpen = false;
+
+        $html = (new WpTexyla())->addEditorAttributes(
+            '<textarea name="content" id="replycontent"></textarea>',
+        );
+
+        self::assertStringContainsString('data-texyla-config=', $html);
+        self::assertStringContainsString('action=wp_texyla_admin_comment_preview', $html);
+        self::assertStringContainsString('data-texyla-max-bytes="16384"', $html);
+    }
+
     public function testGuestSourceLimitAndTextTooLong(): void
     {
         self::assertSame(16384, WpTexyla::guestSourceLimit(['guest_source_limit' => 16384]));
@@ -326,6 +342,18 @@ final class WpTexylaTest extends TestCase
 
         WpTexylaStubs::$transients['wp_texyla_preview_u7'] = 30;
         self::assertFalse($within->invoke($plugin));
+
+        // Neplatná hodnota filtru limiter nevypne, platí výchozí třicítka.
+        WpTexylaStubs::$filters['wp_texyla_comment_preview_rate_limit'][] =
+            static fn (): string => 'vypnuto';
+        self::assertFalse($within->invoke($plugin));
+        WpTexylaStubs::$filters = [];
+
+        // Vědomá nula limiter vypne.
+        WpTexylaStubs::$filters['wp_texyla_comment_preview_rate_limit'][] =
+            static fn (): int => 0;
+        self::assertTrue($within->invoke($plugin));
+        WpTexylaStubs::$filters = [];
 
         WpTexylaStubs::$currentUserId = 0;
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';

@@ -4,7 +4,10 @@ Všechny podstatné změny projektu WP Texyla.
 
 ## [Unreleased]
 
-## [Unreleased]
+### Fixed
+
+- Editor odpovědi moderátora v admin boxu komentáře na editační obrazovce příspěvku funguje i při uzavřených komentářích příspěvku, stejně jako v seznamu komentářů; guest náhled a strop zůstávají.
+- Neplatná hodnota filtru `wp_texyla_comment_preview_rate_limit` už rate limit nevypne, platí výchozí 30 požadavků za minutu. Vypnutí je jen vědomá nula nebo záporné číslo.
 
 ## [0.1.2] - 2026-12-28
 

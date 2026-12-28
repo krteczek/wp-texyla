@@ -88,7 +88,7 @@ final class WpTexyla
             $post === null
             || !$this->isEditorScreen($post)
             || !$this->isAvailable()
-            || (!$this->isEligible($post) && !$this->isCommentEligible($post))
+            || (!$this->isEligible($post) && !$this->isAdminCommentReplyEligible())
         ) {
             return;
         }
@@ -145,15 +145,16 @@ final class WpTexyla
             return $html;
         }
 
-        // Admin box komentáře na editační obrazovce: textarea replycontent
-        // píše tentýž Texy zdroj jako frontend komentář, takže dostane
-        // stejné atributy včetně guest náhledu a stropu.
+        // Admin box komentáře na editační obrazovce: odpověď moderátora
+        // není vázaná na otevřené komentáře příspěvku, proto stejná
+        // způsobilost a náhled jako v seznamu komentářů. Guest politika
+        // a strop zůstávají, finální komentář se renderuje guest profilem.
         if (self::isTextarea($html, 'replycontent')) {
-            return $this->isCommentEligible($post)
+            return $this->isAdminCommentReplyEligible()
                 ? $this->addCommentAttributes(
                     $html,
-                    wp_texy_config(['post_id' => $post->ID]),
-                    $this->commentPreviewUrl($post),
+                    wp_texy_config(),
+                    $this->adminCommentPreviewUrl(),
                     'replycontent',
                 )
                 : $html;
@@ -666,7 +667,13 @@ final class WpTexyla
     {
         $limit = apply_filters('wp_texyla_comment_preview_rate_limit', 30);
 
-        if (!is_int($limit) || $limit <= 0) {
+        // Neplatná hodnota z filtru nesmí limiter vypnout, vrátí se
+        // výchozí třicítka. Vypnutí je jen vědomá nula nebo záporné číslo.
+        if (!is_int($limit)) {
+            $limit = 30;
+        }
+
+        if ($limit <= 0) {
             return true;
         }
 
