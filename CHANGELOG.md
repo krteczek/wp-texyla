@@ -4,6 +4,8 @@ Všechny podstatné změny projektu WP Texyla.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Fixed
 
 - Editor Texyla i v admin boxu komentáře na editační obrazovce příspěvku a v odpovědi moderátora v seznamu komentářů (`replycontent`, náhled přes admin variantu bez post_id), se stejným guest náhledem a stropem jako frontend komentář. HTML quicktags v tom boxu vypíná wp-texy. V administraci se editor roztáhne na celou šířku boxu, strop 48rem z tématu zůstává frontendu komentářů.

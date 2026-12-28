@@ -2,9 +2,10 @@
 Contributors: krteczek
 Tags: texy, editor, markup, typography, czech
 Requires at least: 7.0
+Tested up to: 7.2
 Requires PHP: 8.4
 Requires Plugins: wp-texy
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +31,9 @@ Attributions: see texyla/NOTICE
 Texy! is provided by the WP Texy! plugin and is not bundled with WP Texyla.
 
 == Changelog ==
+
+= 0.1.1 =
+* Fixed: the Texyla editor now also covers the admin comment box on the post screen and the moderator reply in the comments list, with the same guest preview and byte limit as the frontend comment form. In the admin the editor stretches to the full box width.
 
 = 0.1.0 =
 * Initial release.

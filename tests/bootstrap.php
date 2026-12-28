@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('WP_TEXYLA_VERSION')) {
-    define('WP_TEXYLA_VERSION', '0.1.0');
+    define('WP_TEXYLA_VERSION', '0.1.1');
 }
 
 if (!defined('WP_TEXYLA_FILE')) {
