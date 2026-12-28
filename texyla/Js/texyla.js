@@ -3792,9 +3792,13 @@ ${assetsVersion ?? ""}`;
   };
 
   // Texyla/Js/instance.ts
+  var DOCS_BASE = {
+    cs: "https://texyla.krteczek.cz/dokumentace/",
+    en: "https://texyla.krteczek.cz/en/docs/"
+  };
   var SERVER_CAP_DOCS = {
-    cs: "https://github.com/krteczek/Texyla/blob/HEAD/Texyla/doc/cs/security.md#serverov%C3%BD-strop",
-    en: "https://github.com/krteczek/Texyla/blob/HEAD/Texyla/doc/en/security.md#server-ceiling"
+    cs: `${DOCS_BASE.cs}security.html#serverovy-strop`,
+    en: `${DOCS_BASE.en}security.html#server-ceiling`
   };
   function messageParams(message) {
     return message.syntax === void 0 ? { ...message.params } : { syntax: message.syntax, ...message.params };
@@ -4490,16 +4494,17 @@ ${assetsVersion ?? ""}`;
     }
     showAbout(dialogs) {
       const translations = getTranslations(this.language);
-      const docFiles = [
-        ["doc.editor", "doc/cs/editor.md"],
-        ["doc.api", "doc/cs/api.md"],
-        ["doc.configuration", "doc/cs/configuration.md"],
-        ["doc.jsonContract", "doc/cs/json-contract.md"],
-        ["doc.security", "doc/cs/security.md"]
+      const docsLanguage = this.language === "cs" ? "cs" : "en";
+      const docPages = [
+        ["doc.editor", "editor.html"],
+        ["doc.api", "api.html"],
+        ["doc.configuration", "configuration.html"],
+        ["doc.jsonContract", "json-contract.html"],
+        ["doc.security", "security.html"]
       ];
-      const docs = docFiles.map(([key, path]) => ({
-        label: translations[key] ?? path,
-        href: assetUrl(this.assetsBase, path, this.assetsVersion)
+      const docs = docPages.map(([key, page]) => ({
+        label: translations[key] ?? page,
+        href: DOCS_BASE[docsLanguage] + page
       }));
       void dialogs.openContent({
         title: translations["about.title"] ?? "About Texyla",

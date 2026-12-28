@@ -2,12 +2,12 @@
     "format": 1,
     "source": {
         "repository": "Texyla",
-        "branch": "HEAD",
-        "commit": "1c7cdfa9baaa3c0d6375d173cc27b4fb47eaab04"
+        "branch": "develop",
+        "commit": "9b1a983272f7c5b803c48841c52d7c19bf997e08"
     },
     "files": {
         "Js/index.php": "4ed3cc98cae6c52e507a48b3236a2a3bb926334a3e80a5cd5cb2a24764641866",
-        "Js/texyla.js": "ca6f450cc9b4066d83825ee65f346fe4bb80a47bb1742a9301344ef73ac5c006",
+        "Js/texyla.js": "cd838d4f0eff26ee05739e657808bb1e3ff050be35cb3535fc90a91ba5d14842",
         "LICENSE": "857d96b595ed0b6a96852319a795029e6aaf074e8db79f39acdd494decf1260c",
         "NOTICE": "4ee8c86f3e056a07abad0dbf466823f130e5ae26c1875c3dc843275ee4c05425",
         "PHP/Config.php": "5fe9948b530676af29b8fc80d413d341fc8fbcb3346791dc712a6915a8d9aa4d",

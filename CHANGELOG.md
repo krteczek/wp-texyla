@@ -4,6 +4,12 @@ Všechny podstatné změny projektu WP Texyla.
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+
+- Odkazy na dokumentaci v O Texyle míří na živou dokumentaci texyla.krteczek.cz podle jazyka editoru, ne do neexistujícího `texyla/doc/cs/*.md` (404). Runtime přesynchronizovaný z Texyla develop `9b1a983`. (#2)
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed
