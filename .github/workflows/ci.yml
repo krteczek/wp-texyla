@@ -69,11 +69,16 @@ jobs:
       - name: Checkout wp-texyla
         uses: actions/checkout@v7
 
+      # Závislost sleduje větev: develop wp-texyla se testuje proti
+      # developu wp-texy, main (a tag vydání přes workflow_call, kde
+      # ref_name je tag) proti mainu wp-texy, tedy vydanému stavu.
+      # Při překlopení develop -> main se nic ručně nepřepíná.
       - name: Checkout wp-texy
         uses: actions/checkout@v7
         with:
           repository: krteczek/wp-texy
           path: wp-texy-src
+          ref: ${{ (github.head_ref || github.ref_name) == 'develop' && 'develop' || 'main' }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -175,3 +180,4 @@ jobs:
 
       - name: Verify package structure
         run: php tools/check-package.php build/wp-texyla.zip
+
