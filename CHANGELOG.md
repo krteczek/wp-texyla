@@ -4,10 +4,20 @@ Všechny podstatné změny projektu WP Texyla.
 
 ## [Unreleased]
 
+### Changed
+
+- Runtime Texyly přesynchronizovaný z Texyla develop `f295104`: jazykové balíčky se stahují po částech a limit 256 KiB se kontroluje už během přenosu, ne až po stažení celého obsahu.
+- CI integrační testy berou wp-texy podle větve: develop proti developu wp-texy, main a vydání proti mainu wp-texy, bez ručního přepínání při překlopení do main. Release ověření čisté instalace stahuje konkrétní vydanou verzi wp-texy 0.2.2 místo `releases/latest`.
+
+### Added
+
+- Integrační testy AJAX handlerů náhledu přes skutečné HTTP dispatchování `admin-ajax.php`: anonymní náhled komentáře s guest politikou, odmítnutí nad guest strop 16384 B, rate limit, neplatný nonce, náhled příspěvku bez oprávnění a admin náhled odpovědi moderátora včetně odmítnutí bez `moderate_comments`.
+
 ### Fixed
 
 - Editor odpovědi moderátora v admin boxu komentáře na editační obrazovce příspěvku funguje i při uzavřených komentářích příspěvku, stejně jako v seznamu komentářů; guest náhled a strop zůstávají.
 - Neplatná hodnota filtru `wp_texyla_comment_preview_rate_limit` už rate limit nevypne, platí výchozí 30 požadavků za minutu. Vypnutí je jen vědomá nula nebo záporné číslo.
+- Nástrojová lišta Classic Editoru se v administraci skrývá jen u textarey, kterou Texyla skutečně převzala. U ne-Texy příspěvku se zapnutými komentáři zůstává lišta klasického editoru obsahu a u Texy příspěvku s vypnutými komentáři lišta klasické odpovědi moderátora.
 
 ## [0.1.2] - 2026-12-28
 

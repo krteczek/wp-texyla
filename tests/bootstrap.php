@@ -59,6 +59,9 @@ final class WpTexylaStubs
     /** @var list<string> */
     public static array $enqueuedScripts = [];
 
+    /** @var list<string> */
+    public static array $inlineStyles = [];
+
     public static int $currentUserId = 2;
 
     public static bool $isAdmin = true;
@@ -120,6 +123,7 @@ final class WpTexylaStubs
         ];
         self::$filters = [];
         self::$enqueuedScripts = [];
+        self::$inlineStyles = [];
         self::$currentUserId = 2;
         self::$isAdmin = true;
         self::$canEditPost = true;
@@ -285,5 +289,7 @@ function wp_enqueue_style(string $handle): void
 
 function wp_add_inline_style(string $handle, string $data): bool
 {
+    WpTexylaStubs::$inlineStyles[] = $data;
+
     return true;
 }

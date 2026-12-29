@@ -255,6 +255,71 @@ final class WpTexylaTest extends TestCase
         self::assertSame(['wp-texyla'], WpTexylaStubs::$enqueuedScripts);
     }
 
+    public function testAdminCssHidesOnlyToolbarsOfTakenOverEditors(): void
+    {
+        $post = new WP_Post();
+        $post->ID = 42;
+        $GLOBALS['post'] = $post;
+        $plugin = new WpTexyla();
+
+        // Texy příspěvek i komentáře: Texyla přebírá obsah i odpověď.
+        $plugin->enqueueEditor('post.php');
+        self::assertCount(1, WpTexylaStubs::$inlineStyles);
+        self::assertStringContainsString(
+            '--texyla-editor-max-width: none',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+        self::assertStringContainsString(
+            '#wp-content-editor-tools, #wp-replycontent-editor-tools { display: none; }',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+
+        // Ne-Texy příspěvek, komentáře zapnuté: obsah zůstává klasický,
+        // skrývá se jen lišta odpovědi moderátora.
+        WpTexylaStubs::reset();
+        $GLOBALS['post'] = $post;
+        WpTexylaStubs::$config['is_texy'] = false;
+        $plugin->enqueueEditor('post.php');
+        self::assertCount(1, WpTexylaStubs::$inlineStyles);
+        self::assertStringContainsString(
+            '#wp-replycontent-editor-tools { display: none; }',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+        self::assertStringNotContainsString(
+            '#wp-content-editor-tools',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+
+        // Texy příspěvek, komentáře vypnuté: odpověď zůstává klasická,
+        // skrývá se jen lišta obsahu.
+        WpTexylaStubs::reset();
+        $GLOBALS['post'] = $post;
+        WpTexylaStubs::$config['comments'] = false;
+        $plugin->enqueueEditor('post.php');
+        self::assertCount(1, WpTexylaStubs::$inlineStyles);
+        self::assertStringContainsString(
+            '#wp-content-editor-tools { display: none; }',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+        self::assertStringNotContainsString(
+            '#wp-replycontent-editor-tools',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+
+        // Seznam komentářů: Texyla přebírá jen odpověď moderátora.
+        WpTexylaStubs::reset();
+        $plugin->enqueueEditor('edit-comments.php');
+        self::assertCount(1, WpTexylaStubs::$inlineStyles);
+        self::assertStringContainsString(
+            '#wp-replycontent-editor-tools { display: none; }',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+        self::assertStringNotContainsString(
+            '#wp-content-editor-tools',
+            WpTexylaStubs::$inlineStyles[0],
+        );
+    }
+
     public function testCommentEditorAttributesForGuest(): void
     {
         $post = new WP_Post();

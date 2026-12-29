@@ -72,7 +72,7 @@ final class WpTexyla
     {
         if ($hookSuffix === 'edit-comments.php') {
             if ($this->isAdminCommentReplyEligible()) {
-                $this->enqueueAdminEditor();
+                $this->enqueueAdminEditor(false, true);
             }
 
             return;
@@ -88,19 +88,27 @@ final class WpTexyla
             $post === null
             || !$this->isEditorScreen($post)
             || !$this->isAvailable()
-            || (!$this->isEligible($post) && !$this->isAdminCommentReplyEligible())
         ) {
             return;
         }
 
-        $this->enqueueAdminEditor();
+        $contentEditor = $this->isEligible($post);
+        $replyEditor = $this->isAdminCommentReplyEligible();
+
+        if (!$contentEditor && !$replyEditor) {
+            return;
+        }
+
+        $this->enqueueAdminEditor($contentEditor, $replyEditor);
     }
 
     /**
      * V administraci editor roztáhne na celou šířku boxu; strop
      * 48rem z tématu Texyly necháváme frontendu komentářů.
+     * Nástrojovou lištu Classic Editoru skrýváme jen u textarey,
+     * kterou Texyla skutečně převzala; druhá může zůstat klasická.
      */
-    private function enqueueAdminEditor(): void
+    private function enqueueAdminEditor(bool $contentEditor, bool $replyEditor): void
     {
         wp_enqueue_script(
             'wp-texyla',
@@ -111,11 +119,23 @@ final class WpTexyla
         );
         wp_register_style('wp-texyla-admin', false, [], WP_TEXYLA_VERSION);
         wp_enqueue_style('wp-texyla-admin');
-        wp_add_inline_style(
-            'wp-texyla-admin',
-            'body.wp-admin [class*="texyla-theme-"] { --texyla-editor-max-width: none; margin-top: 0; }'
-            . ' #wp-content-editor-tools, #wp-replycontent-editor-tools { display: none; }',
-        );
+
+        $css = 'body.wp-admin [class*="texyla-theme-"] { --texyla-editor-max-width: none; margin-top: 0; }';
+        $toolbars = [];
+
+        if ($contentEditor) {
+            $toolbars[] = '#wp-content-editor-tools';
+        }
+
+        if ($replyEditor) {
+            $toolbars[] = '#wp-replycontent-editor-tools';
+        }
+
+        if ($toolbars !== []) {
+            $css .= ' ' . implode(', ', $toolbars) . ' { display: none; }';
+        }
+
+        wp_add_inline_style('wp-texyla-admin', $css);
     }
 
     public function addEditorAttributes(string $html): string

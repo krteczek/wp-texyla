@@ -1974,6 +1974,38 @@ ${assetsVersion ?? ""}`;
     }
     return languages;
   }
+  async function readBodyWithCap(response, controller) {
+    const declared = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > MAX_PACK_BYTES) {
+      controller.abort();
+      return null;
+    }
+    if (response.body === null) {
+      const text2 = await response.text();
+      return new TextEncoder().encode(text2).length > MAX_PACK_BYTES ? null : text2;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    let text = "";
+    try {
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        total += value.byteLength;
+        if (total > MAX_PACK_BYTES) {
+          await reader.cancel();
+          return null;
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return text + decoder.decode();
+  }
   async function fetchJson(url, what) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -1987,8 +2019,8 @@ ${assetsVersion ?? ""}`;
         );
         return null;
       }
-      const text = await response.text();
-      if (new TextEncoder().encode(text).length > MAX_PACK_BYTES) {
+      const text = await readBodyWithCap(response, controller);
+      if (text === null) {
         console.warn(
           `Texyla: ${what} (${url}) is larger than ${MAX_PACK_BYTES} bytes; ignoring it.`
         );

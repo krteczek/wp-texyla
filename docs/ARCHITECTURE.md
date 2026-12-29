@@ -50,9 +50,10 @@ Jedna finální třída `WpTexyla\WpTexyla`, hooky:
 - `wp_ajax_wp_texyla_preview` — náhled příspěvku, jen přihlášení,
 - `wp_enqueue_scripts` — načtení `texyla.js` na stránce s komentáři,
 - filtr `comment_form_field_comment` — atributy pro textareu `#comment`,
-- `wp_ajax_wp_texyla_comment_preview` a `wp_ajax_nopriv_wp_texyla_comment_preview` — náhled komentáře i pro hosty.
+- `wp_ajax_wp_texyla_comment_preview` a `wp_ajax_nopriv_wp_texyla_comment_preview` — veřejný náhled komentáře i pro hosty,
+- `wp_ajax_wp_texyla_admin_comment_preview` — náhled odpovědi moderátora v administraci, jen přihlášení s `moderate_comments`.
 
-Editor se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to `auto-draft` (i starší opuštěný, otevřený přes `post.php`). Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje.
+Editor obsahu se zapne jen na `post.php` / `post-new.php`, jen pro post typ z `wp_texy_config()['post_types']` a jen když je příspěvek označený jako Texy, nebo je to `auto-draft` (i starší opuštěný, otevřený přes `post.php`). Jinak zůstane holá textarea a script se nenačte. Bez wp-texy nebo při jiné verzi jeho API editor nenastartuje. Editor odpovědi moderátora (`replycontent`) se navíc zapíná v admin boxu komentáře na editační obrazovce i v seznamu komentářů, nezávisle na tom, zda je příspěvek Texy a zda má otevřené komentáře; nástrojová lišta Classic Editoru se skrývá jen u textarey, kterou Texyla skutečně převzala.
 
 Instance Texy pro editor se skládá jako ve wp-texy Rendereru: locale a render config z `wp_texy_config()`, vlastní syntaxe přes filtr `wp_texy_syntaxes`, efektivní politika ukládajícího z `wp_texy_effective_policy(post_id, aktuální uživatel)`, stejnou cestou jako při uložení. Atributy připraví `Texyla\Editor`.
 
@@ -70,7 +71,7 @@ Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tě
 
 ## Vědomé meze první verze
 
-- Editor obsahu příspěvku v administraci a editor komentáře na frontendu, i pro hosty. Excerpt ne.
+- Editor obsahu příspěvku v administraci, editor komentáře na frontendu i pro hosty a editor odpovědi moderátora v administraci. Excerpt ne.
 - Vlastní syntaxe z `wp_texy_syntaxes` náhled nevykreslí, protože Endpoint vytváří holou Texy. Toolbar je stejně nezná.
 - Náhled se vkládá přes `innerHTML`, ale politika je zúžená podle ukládajícího, takže nikdo neuvidí HTML širší, než jaké by sám směl uložit.
 - Žádné nastavení ani `uninstall.php`; plugin si nic neukládá.
@@ -83,4 +84,9 @@ Composer je jen vývojový. Produkční ZIP obsahuje bootstrap, glue, překlopen
 
 Editor v komentářích se zapne jen když majitel komentáře ve wp-texy vědomě zapnul (`wp_texy_config()['comments']`), příspěvek má komentáře povolené a host smí komentovat. Komentáře finálně renderuje wp-texy guest profilem, takže náhled používá tutéž cestu `wp_texy_policy()` bez kontextu a nikdy není širší než finální render.
 
-Veřejný náhled hlídá rate limit přes transient, výchozí 30 požadavků za minutu, přihlášený podle uživatele, host podle hashe IP; filtr `wp_texyla_comment_preview_rate_limit` ho umí změnit, nula vypnout. Text nad guest strop `guest_source_limit` z API wp-texy náhled odmítne s 413, protože finální render by ho stejně vypsal escapovaný. Počítadlo bajtů editoru ukazuje tentýž strop.
+Náhled komentáře má dvě cesty se společnou guest politikou a společným guest stropem délky:
+
+- **Veřejný náhled** (`wp_ajax_wp_texyla_comment_preview` i `nopriv`) pro frontend formulář komentáře, vázaný na konkrétní příspěvek nonce a způsobilostí komentovat.
+- **Admin náhled odpovědi moderátora** (`wp_ajax_wp_texyla_admin_comment_preview`) pro `replycontent` v admin boxu komentáře a v seznamu komentářů. Příspěvek se tam určí až kliknutím, takže náhled nemá `post_id`; místo něj hlídá přihlášení, capability `moderate_comments` a vlastní nonce. Moderátor nedostává privilegovanou politiku: odpověď se náhledově interpretuje stejně jako běžný komentář, guest profilem.
+
+Obě cesty hlídá rate limit přes transient, výchozí 30 požadavků za minutu, přihlášený podle uživatele, host podle hashe IP; filtr `wp_texyla_comment_preview_rate_limit` ho umí změnit, vědomá nula nebo záporné číslo vypnout, neplatná hodnota se vrací na výchozích 30. Text nad guest strop `guest_source_limit` z API wp-texy náhled odmítne s 413, protože finální render by ho stejně vypsal escapovaný. Počítadlo bajtů editoru ukazuje tentýž strop.
