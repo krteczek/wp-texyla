@@ -39,6 +39,10 @@ jobs:
 
     env:
       WP_VERSION: '7.2'
+      # Vydání se ověřuje proti konkrétní vydané verzi wp-texy,
+      # ne proti releases/latest ani developu. Při nové verzi
+      # wp-texy se číslo vědomě posune tady.
+      WP_TEXY_VERSION: '0.2.2'
 
     steps:
       - name: Checkout
@@ -99,7 +103,7 @@ jobs:
           wp core download --path=/tmp/wp --version="$WP_VERSION" --allow-root
           wp config create --path=/tmp/wp --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306 --allow-root
           wp core install --path=/tmp/wp --url=http://localhost --title="WP Texyla release" --admin_user=admin --admin_password=admin --admin_email=release@example.com --skip-email --allow-root
-          curl -fsSL -o /tmp/wp-texy.zip https://github.com/krteczek/wp-texy/releases/latest/download/wp-texy.zip
+          curl -fsSL -o /tmp/wp-texy.zip "https://github.com/krteczek/wp-texy/releases/download/v$WP_TEXY_VERSION/wp-texy.zip"
           unzip -q /tmp/wp-texy.zip -d /tmp/wp/wp-content/plugins/
           unzip -q build/wp-texyla.zip -d /tmp/wp/wp-content/plugins/
           wp plugin activate wp-texy wp-texyla --path=/tmp/wp --allow-root
@@ -114,3 +118,4 @@ jobs:
         with:
           files: build/wp-texyla.zip
           generate_release_notes: true
+
