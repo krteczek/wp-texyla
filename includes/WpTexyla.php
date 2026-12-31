@@ -563,9 +563,16 @@ final class WpTexyla
             ? $renderConfig['hyphenation']
             : true;
 
-        $registrars = function_exists('_wp_texy_syntax_registrars')
-            ? _wp_texy_syntax_registrars()
-            : apply_filters('wp_texy_syntaxes', []);
+        try {
+            $registrars = function_exists('_wp_texy_syntax_registrars')
+                ? _wp_texy_syntax_registrars()
+                : apply_filters('wp_texy_syntaxes', []);
+        } catch (Throwable $error) {
+            // Rozbitý cizí filtr nesmí shodit náhled, vlastní syntaxe
+            // prostě chybí a politika se aplikuje dál.
+            $this->log($error);
+            $registrars = [];
+        }
 
         if (is_array($registrars)) {
             foreach ($registrars as $registrar) {
@@ -701,7 +708,14 @@ final class WpTexyla
      */
     private function withinRateLimit(): bool
     {
-        $limit = apply_filters('wp_texyla_comment_preview_rate_limit', 30);
+        try {
+            $limit = apply_filters('wp_texyla_comment_preview_rate_limit', 30);
+        } catch (Throwable $error) {
+            // Rozbitý cizí filtr limiter nevypne ani neshodí náhled,
+            // platí výchozí třicítka.
+            $this->log($error);
+            $limit = 30;
+        }
 
         // Neplatná hodnota z filtru nesmí limiter vypnout, vrátí se
         // výchozí třicítka. Vypnutí je jen vědomá nula nebo záporné číslo.

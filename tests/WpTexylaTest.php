@@ -435,6 +435,35 @@ final class WpTexylaTest extends TestCase
         self::assertTrue($called);
     }
 
+    public function testThrowingSyntaxFilterDoesNotBreakPreview(): void
+    {
+        WpTexylaStubs::$filters['wp_texy_syntaxes'][] =
+            static function (): array {
+                throw new \RuntimeException('rozbitý filtr');
+            };
+
+        $plugin = new WpTexyla();
+        $build = new \ReflectionMethod($plugin, 'buildTexy');
+        $texy = $build->invoke($plugin, [], WpTexylaStubs::$policies['author']);
+
+        self::assertInstanceOf(\Texy\Texy::class, $texy);
+    }
+
+    public function testThrowingRateLimitFilterFallsBackToDefault(): void
+    {
+        WpTexylaStubs::$currentUserId = 7;
+        WpTexylaStubs::$transients['wp_texyla_preview_u7'] = 30;
+        WpTexylaStubs::$filters['wp_texyla_comment_preview_rate_limit'][] =
+            static function (): int {
+                throw new \RuntimeException('rozbitý filtr');
+            };
+
+        $plugin = new WpTexyla();
+        $within = new \ReflectionMethod($plugin, 'withinRateLimit');
+
+        self::assertFalse($within->invoke($plugin));
+    }
+
     public function testCommentPreviewRateLimit(): void
     {
         $plugin = new WpTexyla();
