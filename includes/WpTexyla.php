@@ -284,6 +284,8 @@ final class WpTexyla
      */
     public function commentPreview(): void
     {
+        $this->requirePostMethod();
+
         if (!$this->isAvailable() || !function_exists('wp_texy_policy')) {
             $this->failPreview(503, 'WP_TEXY_UNAVAILABLE', 'WP Texy! is not available.');
         }
@@ -333,6 +335,8 @@ final class WpTexyla
      */
     public function adminCommentPreview(): void
     {
+        $this->requirePostMethod();
+
         if (!$this->isAdminCommentReplyEligible()) {
             $this->failPreview(403, 'FORBIDDEN', 'Preview is not allowed.');
         }
@@ -363,6 +367,8 @@ final class WpTexyla
 
     public function preview(): void
     {
+        $this->requirePostMethod();
+
         if (!$this->isAvailable()) {
             $this->failPreview(503, 'WP_TEXY_UNAVAILABLE', 'WP Texy! is not available.');
         }
@@ -557,12 +563,22 @@ final class WpTexyla
             ? $renderConfig['hyphenation']
             : true;
 
-        $registrars = apply_filters('wp_texy_syntaxes', []);
+        $registrars = function_exists('_wp_texy_syntax_registrars')
+            ? _wp_texy_syntax_registrars()
+            : apply_filters('wp_texy_syntaxes', []);
 
         if (is_array($registrars)) {
             foreach ($registrars as $registrar) {
-                if (is_callable($registrar)) {
+                if (!is_callable($registrar)) {
+                    continue;
+                }
+
+                try {
                     $registrar($texy);
+                } catch (Throwable $error) {
+                    // Cizí registrátor nesmí shodit náhled; politika se
+                    // aplikuje dál, jen vlastní syntaxe chybí.
+                    $this->log($error);
                 }
             }
         }
@@ -939,6 +955,22 @@ final class WpTexyla
         }
 
         return $raw;
+    }
+
+    /**
+     * Náhled je jen POST. Jiná metoda se odmítne hned na dveřích,
+     * aby nespotřebovala rate limit určený drahému renderování.
+     */
+    private function requirePostMethod(): void
+    {
+        if (!self::isPostRequest()) {
+            $this->failPreview(405, 'METHOD_NOT_ALLOWED', 'Preview requires POST.');
+        }
+    }
+
+    private static function isPostRequest(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
     }
 
     private function failPreview(int $status, string $code, string $message): never

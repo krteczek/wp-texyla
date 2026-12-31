@@ -174,6 +174,27 @@ final class AjaxPreviewIntegrationTest extends TestCase
         self::assertSame('RATE_LIMITED', $body['messages']['error'][0]['code'] ?? null);
     }
 
+    public function testCommentPreviewGetDoesNotConsumeRateLimit(): void
+    {
+        set_transient(self::guestRateLimitKey(), 29, 60);
+
+        [$status, $body] = $this->request(
+            'wp_texyla_comment_preview',
+            [
+                'post_id' => (string) self::$postId,
+                '_wpnonce' => $this->guestNonce('wp_texyla_comment_preview_' . self::$postId),
+            ],
+            '**tučné**',
+            null,
+            [],
+            'GET',
+        );
+
+        self::assertSame(405, $status);
+        self::assertSame('METHOD_NOT_ALLOWED', $body['messages']['error'][0]['code'] ?? null);
+        self::assertSame(29, (int) get_transient(self::guestRateLimitKey()));
+    }
+
     public function testCommentPreviewRejectsInvalidNonce(): void
     {
         [$status, $body] = $this->request(
@@ -344,6 +365,7 @@ final class AjaxPreviewIntegrationTest extends TestCase
         string $text,
         ?string $cookie = null,
         array $clientConfig = [],
+        string $method = 'POST',
     ): array {
         $url = 'http://127.0.0.1:' . self::$port . '/wp-admin/admin-ajax.php?'
             . http_build_query(['action' => $action] + $query);
@@ -356,7 +378,7 @@ final class AjaxPreviewIntegrationTest extends TestCase
 
         $context = stream_context_create([
             'http' => [
-                'method' => 'POST',
+                'method' => $method,
                 'header' => implode("\r\n", $headers),
                 'content' => json_encode([
                     'version' => 2,

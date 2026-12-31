@@ -17,6 +17,7 @@ Všechny podstatné změny projektu WP Texyla.
 
 - Editor odpovědi moderátora v admin boxu komentáře na editační obrazovce příspěvku funguje i při uzavřených komentářích příspěvku, stejně jako v seznamu komentářů; guest náhled a strop zůstávají.
 - Neplatná hodnota filtru `wp_texyla_comment_preview_rate_limit` už rate limit nevypne, platí výchozí 30 požadavků za minutu. Vypnutí je jen vědomá nula nebo záporné číslo.
+- Náhled přijímá jen POST; jiná metoda dostane 405 hned na dveřích a nespotřebuje rate limit určený renderování, takže cizí GET požadavky nevyčerpají limit návštěvníka. Registrátor vlastních syntaxí, který vyhodí výjimku, už náhled neshodí, politika se aplikuje dál bez něj.
 - Rate limit náhledu komentáře skutečně zabírá i s transientem z databáze, který WordPress vrací jako řetězec; dřív se čítač při každém požadavku resetoval na nulu.
 - Nástrojová lišta Classic Editoru se v administraci skrývá jen u textarey, kterou Texyla skutečně převzala. U ne-Texy příspěvku se zapnutými komentáři zůstává lišta klasického editoru obsahu a u Texy příspěvku s vypnutými komentáři lišta klasické odpovědi moderátora.
 

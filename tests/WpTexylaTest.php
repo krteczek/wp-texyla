@@ -396,6 +396,45 @@ final class WpTexylaTest extends TestCase
         self::assertFalse(WpTexyla::textTooLong('{', 16384));
     }
 
+    public function testPreviewRequiresPostMethod(): void
+    {
+        $isPost = new \ReflectionMethod(WpTexyla::class, 'isPostRequest');
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        self::assertTrue($isPost->invoke(null));
+
+        foreach (['GET', 'PUT', 'DELETE', ''] as $method) {
+            $_SERVER['REQUEST_METHOD'] = $method;
+            self::assertFalse($isPost->invoke(null), $method);
+        }
+
+        unset($_SERVER['REQUEST_METHOD']);
+        self::assertFalse($isPost->invoke(null));
+    }
+
+    public function testThrowingSyntaxRegistrarDoesNotBreakPreview(): void
+    {
+        $called = false;
+        WpTexylaStubs::$filters['wp_texy_syntaxes'][] =
+            static function () use (&$called): array {
+                return [
+                    static function (): void {
+                        throw new \RuntimeException('rozbitý registrátor');
+                    },
+                    static function () use (&$called): void {
+                        $called = true;
+                    },
+                ];
+            };
+
+        $plugin = new WpTexyla();
+        $build = new \ReflectionMethod($plugin, 'buildTexy');
+        $texy = $build->invoke($plugin, [], WpTexylaStubs::$policies['author']);
+
+        self::assertInstanceOf(\Texy\Texy::class, $texy);
+        self::assertTrue($called);
+    }
+
     public function testCommentPreviewRateLimit(): void
     {
         $plugin = new WpTexyla();
