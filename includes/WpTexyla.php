@@ -706,7 +706,8 @@ final class WpTexyla
             );
 
         $count = get_transient($key);
-        $count = is_int($count) ? $count : 0;
+        // Transient z databáze vrací čítač jako řetězec, ne int.
+        $count = is_numeric($count) ? (int) $count : 0;
 
         if ($count >= $limit) {
             return false;

@@ -408,6 +408,10 @@ final class WpTexylaTest extends TestCase
         WpTexylaStubs::$transients['wp_texyla_preview_u7'] = 30;
         self::assertFalse($within->invoke($plugin));
 
+        // WordPress vrací transient z databáze jako řetězec.
+        WpTexylaStubs::$transients['wp_texyla_preview_u7'] = '30';
+        self::assertFalse($within->invoke($plugin));
+
         // Neplatná hodnota filtru limiter nevypne, platí výchozí třicítka.
         WpTexylaStubs::$filters['wp_texyla_comment_preview_rate_limit'][] =
             static fn (): string => 'vypnuto';
