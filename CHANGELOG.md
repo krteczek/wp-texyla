@@ -11,7 +11,7 @@ Všechny podstatné změny projektu WP Texyla.
 
 ### Added
 
-- Integrační testy AJAX handlerů náhledu přes skutečné HTTP dispatchování `admin-ajax.php`: anonymní náhled komentáře s guest politikou, odmítnutí nad guest strop 16384 B, rate limit, neplatný nonce, náhled příspěvku bez oprávnění a admin náhled odpovědi moderátora včetně odmítnutí bez `moderate_comments`.
+- Integrační testy AJAX handlerů náhledu přes skutečné HTTP dispatchování `admin-ajax.php`: anonymní náhled komentáře s guest politikou, odmítnutí nad guest strop 16384 B, rate limit, neplatný nonce, náhled příspěvku bez oprávnění a admin náhled odpovědi moderátora včetně odmítnutí bez `moderate_comments`, GET bez spotřebování rate limitu a padající cizí filtry syntaxí i rate limitu.
 
 ### Fixed
 

@@ -33,6 +33,8 @@ final class AjaxPreviewIntegrationTest extends TestCase
 
     private static mixed $previousCommentRegistration = null;
 
+    private static string $throwPluginPath = '';
+
     public static function setUpBeforeClass(): void
     {
         if (!WP_TEXYLA_INTEGRATION_AVAILABLE) {
@@ -43,6 +45,7 @@ final class AjaxPreviewIntegrationTest extends TestCase
         self::assertIsString($wpLoad);
 
         self::startServer(dirname($wpLoad));
+        self::installThrowPlugin(dirname($wpLoad));
 
         // Komentáře ve wp-texy jsou opt-in; server je samostatný proces,
         // takže nastavení musí jít přes databázi, ne filtr.
@@ -100,6 +103,12 @@ final class AjaxPreviewIntegrationTest extends TestCase
         }
 
         self::resetRateLimits();
+        delete_option('wp_texyla_test_throw');
+
+        if (self::$throwPluginPath !== '' && file_exists(self::$throwPluginPath)) {
+            unlink(self::$throwPluginPath);
+            self::$throwPluginPath = '';
+        }
 
         if (is_resource(self::$server)) {
             proc_terminate(self::$server);
@@ -111,6 +120,7 @@ final class AjaxPreviewIntegrationTest extends TestCase
     protected function setUp(): void
     {
         self::resetRateLimits();
+        delete_option('wp_texyla_test_throw');
         wp_set_current_user(0);
         unset($_COOKIE[LOGGED_IN_COOKIE]);
     }
@@ -160,6 +170,42 @@ final class AjaxPreviewIntegrationTest extends TestCase
     {
         // Vyčerpané okno hosta z 127.0.0.1, odkud testovací server vidí požadavky.
         set_transient(self::guestRateLimitKey(), 30, 60);
+
+        [$status, $body] = $this->request(
+            'wp_texyla_comment_preview',
+            [
+                'post_id' => (string) self::$postId,
+                '_wpnonce' => $this->guestNonce('wp_texyla_comment_preview_' . self::$postId),
+            ],
+            '**tučné**',
+        );
+
+        self::assertSame(429, $status);
+        self::assertSame('RATE_LIMITED', $body['messages']['error'][0]['code'] ?? null);
+    }
+
+    public function testThrowingSyntaxFilterStillRendersPreview(): void
+    {
+        update_option('wp_texyla_test_throw', 'syntax');
+
+        [$status, $body] = $this->request(
+            'wp_texyla_comment_preview',
+            [
+                'post_id' => (string) self::$postId,
+                '_wpnonce' => $this->guestNonce('wp_texyla_comment_preview_' . self::$postId),
+            ],
+            '**tučné**',
+        );
+
+        self::assertSame(200, $status);
+        self::assertTrue($body['success'] ?? null);
+        self::assertStringContainsString('<strong>tučné</strong>', $body['html'] ?? '');
+    }
+
+    public function testThrowingRateLimitFilterFallsBackToDefault(): void
+    {
+        set_transient(self::guestRateLimitKey(), 30, 60);
+        update_option('wp_texyla_test_throw', 'rate');
 
         [$status, $body] = $this->request(
             'wp_texyla_comment_preview',
@@ -307,6 +353,37 @@ final class AjaxPreviewIntegrationTest extends TestCase
         }
 
         self::fail('Testovací PHP server nenastartoval.');
+    }
+
+    /**
+     * Server je samostatný proces, takže padající cizí filtr do něj
+     * dostane jen mu-plugin. Zapíná se volbou v databázi a po testech
+     * se maže; bez volby nic nedělá.
+     */
+    private static function installThrowPlugin(string $docroot): void
+    {
+        $dir = $docroot . '/wp-content/mu-plugins';
+
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+
+        self::$throwPluginPath = $dir . '/wp-texyla-test-throw.php';
+        file_put_contents(self::$throwPluginPath, <<<'PHP'
+            <?php
+            add_filter('wp_texy_syntaxes', static function ($registrars) {
+                if (get_option('wp_texyla_test_throw') === 'syntax') {
+                    throw new RuntimeException('rozbitý filtr syntaxí');
+                }
+                return $registrars;
+            });
+            add_filter('wp_texyla_comment_preview_rate_limit', static function ($limit) {
+                if (get_option('wp_texyla_test_throw') === 'rate') {
+                    throw new RuntimeException('rozbitý filtr rate limitu');
+                }
+                return $limit;
+            });
+            PHP);
     }
 
     private static function guestRateLimitKey(): string
