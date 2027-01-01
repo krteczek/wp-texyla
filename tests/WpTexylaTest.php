@@ -147,6 +147,12 @@ final class WpTexylaTest extends TestCase
         self::assertArrayNotHasKey('author_id', $decoded);
     }
 
+    public function testPreviewRequestLimitMatchesStandaloneTexyla(): void
+    {
+        // 80 KiB kvůli paměti Texy, stejně jako samostatná Texyla.
+        self::assertSame(81920, WpTexyla::MAX_REQUEST_SIZE);
+    }
+
     public function testRebuildBodyLeavesInvalidAndOversizedRequestsToEndpoint(): void
     {
         self::assertSame('{', WpTexyla::rebuildBody('{', [], WpTexyla::MAX_REQUEST_SIZE));

@@ -25,8 +25,12 @@ defined('ABSPATH') || exit;
  */
 final class WpTexyla
 {
-    /** Strop těla náhledového požadavku, stejně jako v samostatné Texyle. */
-    public const MAX_REQUEST_SIZE = 160 * 1024;
+    /**
+     * Strop těla náhledového požadavku, stejně jako v samostatné Texyle.
+     * Texy spotřebuje zhruba 1 MB paměti na 1 KB hustého značkování,
+     * takže 80 KiB drží špičku pod běžným memory_limit=128M.
+     */
+    public const MAX_REQUEST_SIZE = 80 * 1024;
 
     /** @var list<string> */
     private const THEMES = ['classic', 'light', 'modern'];
@@ -943,7 +947,7 @@ final class WpTexyla
         }
 
         // Konstantu mohl předdefinovat wp-config, téma nebo samostatná
-        // Texyla na témže webu. Limit náhledu se nad 160 KiB nezvedá;
+        // Texyla na témže webu. Limit náhledu se nad 80 KiB nezvedá;
         // menší hodnota platí dál jako přísnější strop. Totéž pro
         // TEXYLA_LOG_ERRORS udělat nejde, předdefinovanou konstantu
         // přepsat nelze, jen se ověří její typ.

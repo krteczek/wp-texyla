@@ -17,7 +17,7 @@ WP Texyla adds the Texyla editor to the WordPress post editor for content handle
 
 WP Texy! provides the engine and the security policy. Texyla provides the editor and the preview. WP Texyla only connects them.
 
-The editor configuration is built on the server from the post policy narrowed by the current user. The preview runs through admin-ajax.php and the unchanged Texyla endpoint; client-supplied preview configuration is discarded and replaced by the server configuration. The preview request limit is 160 KiB for the whole body, the same as in standalone Texyla.
+The editor configuration is built on the server from the post policy narrowed by the current user. The preview runs through admin-ajax.php and the unchanged Texyla endpoint; client-supplied preview configuration is discarded and replaced by the server configuration. The preview request limit is 80 KiB for the whole body, the same as in standalone Texyla; it keeps Texy memory use under the common 128M limit. Longer posts can still be saved, the preview of text over roughly 75 KB returns a 413 error.
 
 Requires the WP Texy! plugin.
 

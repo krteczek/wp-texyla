@@ -6,6 +6,8 @@ Všechny podstatné změny projektu WP Texyla.
 
 ### Changed
 
+- Limit náhledového požadavku snížen ze 160 KiB na 80 KiB (81920 B), stejně jako v samostatné Texyle. Texy u hustého značkování spotřebuje zhruba 1 MB paměti na 1 KB vstupu, takže 160 KiB mohlo na běžném `memory_limit=128M` shodit worker. Delší příspěvek jde dál editovat a uložit, náhled textu nad zhruba 75 KB vrátí chybu 413. Guest strop komentářů 16384 B se nemění.
+
 - Runtime Texyly přesynchronizovaný z Texyla develop `f295104`: jazykové balíčky se stahují po částech a limit 256 KiB se kontroluje už během přenosu, ne až po stažení celého obsahu.
 - CI integrační testy berou wp-texy podle větve: develop proti developu wp-texy, main a vydání proti mainu wp-texy, bez ručního přepínání při překlopení do main. Release ověření čisté instalace stahuje konkrétní vydanou verzi wp-texy 0.2.2 místo `releases/latest`.
 

@@ -67,7 +67,7 @@ Handler před čtením těla ověří nonce, `current_user_can('edit_post', $pos
 
 Klientská `texyConfig` se zahodí. Glue přečte tělo omezeně na limit, vezme z něj jen `text`, sestaví nové tělo kontraktu v2 se serverovou konfigurací z `Config::extract()` a předá ho nezměněnému `Texyla\Endpoint`. Jako druhá pojistka jde endpointu dynamický serverový strop z téže efektivní politiky. Klient tak konfiguraci náhledu ovlivnit nemůže.
 
-Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tělo náhledového požadavku, text plus konfigurace. Limit se nezvedá k 1 MiB zdroje ve wp-texy. Delší příspěvek jde editovat a uložit, náhled nad limitem vrátí chybu 413.
+Zpracovávaný text se omezuje stejně jako v Texyle: strop 80 KiB (81920 B) na celé tělo náhledového požadavku, text plus konfigurace. Důvodem je paměť Texy, která u hustého značkování roste zhruba 1 MB na 1 KB vstupu, takže větší limit by na běžném `memory_limit=128M` shodil worker. Limit se nezvedá k 1 MiB zdroje ve wp-texy a předdefinovaná konstanta `TEXYLA_MAX_REQUEST_SIZE` ho nad 80 KiB nezvedne. Delší příspěvek jde editovat a uložit, náhled textu nad zhruba 75 KB (po odečtení konfigurace) vrátí chybu 413.
 
 ## Vědomé meze první verze
 

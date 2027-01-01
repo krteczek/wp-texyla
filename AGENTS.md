@@ -29,7 +29,7 @@ Jazyk komunikace: čeština.
 - Před čtením těla ověř nonce vázaný na příspěvek a způsobilost; u příspěvku navíc `current_user_can('edit_post', $post_id)`, u komentáře zapnuté komentáře ve wp-texy, povolené komentáře příspěvku a případnou registraci.
 - Autora obsahu bere server z databáze přes API wp-texy, nikdy od klienta.
 - Klientská `texyConfig` není autorita. Glue ji zahodí a endpointu předá serverovou konfiguraci z efektivní politiky, zúžené i podle ukládajícího.
-- Zpracovávaný text se omezuje stejně jako v Texyle: strop 160 KiB na celé tělo náhledového požadavku. Limit se nezvedá k 1 MiB zdroje ve wp-texy.
+- Zpracovávaný text se omezuje stejně jako v Texyle: strop 80 KiB na celé tělo náhledového požadavku, kvůli paměti Texy (zhruba 1 MB na 1 KB hustého značkování). Limit se nezvedá k 1 MiB zdroje ve wp-texy.
 - Bez wp-texy nebo při nekompatibilním API editor nenastartuje a zůstane holá textarea.
 
 ## Testování
