@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.4
 Requires Plugins: wp-texy
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,11 @@ Attributions: see texyla/NOTICE
 Texy! is provided by the WP Texy! plugin and is not bundled with WP Texyla.
 
 == Changelog ==
+
+= 0.1.3 =
+* Changed: the preview request limit drops from 160 KiB to 80 KiB, the same as in standalone Texyla; dense Texy markup costs roughly 1 MB of memory per 1 KB of input, so the old cap could kill a worker under the common 128M limit. Longer posts can still be saved; the preview of text over roughly 75 KB returns a 413 error. The guest comment ceiling of 16384 B is unchanged.
+* Added: brand assets (icon and banner, SVG and PNG) included in the plugin ZIP.
+* Fixed: the moderator reply editor works even when comments are closed; an invalid rate-limit filter value no longer disables the comment preview rate limit; exceptions in foreign syntax and rate-limit filters no longer break the preview; the preview accepts POST only and GET no longer consumes the rate limit; the rate limit now actually engages with the string counter WordPress returns from the database; the Classic toolbar is hidden only for textareas Texyla actually took over.
 
 = 0.1.2 =
 * Fixed: documentation links in the About Texyla dialog point to the live documentation at texyla.krteczek.cz in the editor language instead of a missing local doc/ folder (404).

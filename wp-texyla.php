@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Texyla
  * Description:       Texyla editor for WP Texy!: toolbar and AJAX preview for Texy! content in WordPress.
- * Version:           0.1.2
+ * Version:           0.1.3
  * Requires at least: 7.0
  * Requires PHP:      8.4
  * Requires Plugins:  wp-texy
@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('WP_TEXYLA_VERSION', '0.1.2');
+define('WP_TEXYLA_VERSION', '0.1.3');
 define('WP_TEXYLA_FILE', __FILE__);
 define('WP_TEXYLA_DIR', plugin_dir_path(__FILE__));
 

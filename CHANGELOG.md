@@ -2,7 +2,11 @@
 
 Všechny podstatné změny projektu WP Texyla.
 
-## [Unreleased]
+## [0.1.3] - 2027-01-01
+
+### Added
+
+- Značkové assety v `assets/` (ikona a banner, SVG a PNG) zahrnuté do plugin ZIPu; tytéž soubory jsou v `.wordpress-org/` pro adresář WordPress.org.
 
 ### Changed
 

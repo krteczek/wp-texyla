@@ -181,6 +181,7 @@ foreach (['wp-texyla.php', 'index.php', 'readme.txt', 'LICENSE', 'CHANGELOG.md']
     $files['wp-texyla/' . $file] = $root . '/' . $file;
 }
 
+addTree($files, $root . '/assets', 'wp-texyla/assets');
 addTree($files, $root . '/includes', 'wp-texyla/includes');
 addTree($files, $root . '/languages', 'wp-texyla/languages');
 addTree($files, $root . '/texyla', 'wp-texyla/texyla');

@@ -42,6 +42,12 @@ $required = [
     'wp-texyla/readme.txt',
     'wp-texyla/LICENSE',
     'wp-texyla/CHANGELOG.md',
+    'wp-texyla/assets/icon.svg',
+    'wp-texyla/assets/banner.svg',
+    'wp-texyla/assets/icon-128x128.png',
+    'wp-texyla/assets/icon-256x256.png',
+    'wp-texyla/assets/banner-772x250.png',
+    'wp-texyla/assets/banner-1544x500.png',
 ];
 
 $forbidden = [
@@ -178,8 +184,9 @@ foreach ($entries as $entry) {
 
     $isInclude = preg_match('#^wp-texyla/includes/[^/]+\.php$#', $entry) === 1;
     $isLanguage = preg_match('#^wp-texyla/languages/[^/]+\.(?:php|po|mo)$#', $entry) === 1;
+    $isAsset = preg_match('#^wp-texyla/assets/[^/]+\.(?:svg|png)$#', $entry) === 1;
 
-    if (!$isInclude && !$isLanguage) {
+    if (!$isInclude && !$isLanguage && !$isAsset) {
         fail('ZIP obsahuje nepovolenou položku: ' . $entry);
     }
 }
